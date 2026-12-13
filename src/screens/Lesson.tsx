@@ -2,7 +2,7 @@ import { Expression, MathText } from '../components/MathText';
 import { Visual } from '../components/Visual';
 import { mastery, topicProgress, useData } from '../engine/store';
 import { dirClass, topicById, unitById } from '../curricula';
-import { Stars } from './Home';
+import { Levels } from './Home';
 
 export function Lesson({ pid, topicId, onPractice, onBack }: { pid: string; topicId: string; onPractice: () => void; onBack: () => void }) {
   const data = useData();
@@ -26,8 +26,8 @@ export function Lesson({ pid, topicId, onPractice, onBack }: { pid: string; topi
       </header>
 
       <div className="card progress-card">
-        <Stars n={mastery(tp)} />
-        <span>{tp.attempts ? `רמה ${tp.level} · ענית על ${tp.attempts} שאלות` : 'עוד לא תרגלת את הנושא הזה'}</span>
+        <Levels n={mastery(tp)} />
+        <span>{tp.attempts ? `רמה ${tp.level} · ${tp.attempts === 1 ? 'שאלה אחת' : `${tp.attempts} שאלות`} עד עכשיו` : 'עוד לא תרגלת את הנושא הזה'}</span>
         <button className="btn primary" onClick={onPractice}>
           {tp.attempts ? 'ממשיכים לתרגל ▶' : 'מתחילים לתרגל ▶'}
         </button>

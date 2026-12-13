@@ -12,7 +12,7 @@ import { PACKS, dirClass, gradeLabel, packInfo, topicById } from '../curricula';
 import type { Pack } from '../curricula/types';
 import { WithPacks } from './Subjects';
 import { ParentTestsPanel } from './ParentTests';
-import { Stars } from './Home';
+import { Levels } from './Home';
 import { DIFFICULTIES, verbalGrade } from '../engine/exam';
 import { ProfileForm } from './Profiles';
 
@@ -237,12 +237,8 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
           <span>נכון בניסיון ראשון</span>
         </div>
         <div className="stat">
-          <b>🔥 {c.streakDays}</b>
-          <span>ימים ברצף</span>
-        </div>
-        <div className="stat">
-          <b>⭐ {c.stars}</b>
-          <span>כוכבים</span>
+          <b>{c.sessions}</b>
+          <span>סבבי תרגול</span>
         </div>
       </div>
 
@@ -398,7 +394,7 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
                             {t.emoji} {t.title}
                           </td>
                           <td>
-                            <Stars n={mastery(tp)} />
+                            <Levels n={mastery(tp)} />
                           </td>
                           <td>{tp.attempts ? tp.level : '—'}</td>
                           <td>{tp.attempts}</td>

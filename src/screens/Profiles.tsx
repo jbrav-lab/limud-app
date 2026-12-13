@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { actions, childProgress, useData, type ProfileFields } from '../engine/store';
+import { actions, useData, type ProfileFields } from '../engine/store';
 import { DEFAULT_GRADE, GRADES, gradeLabel, packsForGrade } from '../curricula';
 import { THEMES, applyTheme, validTheme } from '../themes';
 
@@ -129,7 +129,7 @@ export function Profiles({ onPick, onParent }: { onPick: (id: string) => void; o
                 <span className="avatar">{p.avatar}</span>
                 <span className="pname">{p.name}</span>
                 <span className="pstars">
-                  {gradeLabel(p.grade)} · ⭐ {childProgress(data, p.id).stars}
+                  {gradeLabel(p.grade)}
                 </span>
               </button>
             ))}

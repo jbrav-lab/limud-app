@@ -28,7 +28,6 @@ export function ExamRun({ pid, config, onExit, onNew }: { pid: string; config: E
   const [touched, setTouched] = useState<boolean[]>(() => exam.map(() => false));
   const [index, setIndex] = useState(0);
   const [graded, setGraded] = useState<Graded[] | null>(null);
-  const [stars, setStars] = useState(0);
   const [confirming, setConfirming] = useState(false);
 
   const answeredAt = (i: number) => touched[i] && isComplete(answers[i]);
@@ -46,7 +45,7 @@ export function ExamRun({ pid, config, onExit, onNew }: { pid: string; config: E
       return { correct: r.correct, note: r.note, answered: true };
     });
     const score = exam.reduce((s, e, i) => s + (g[i].correct ? e.points : 0), 0);
-    const earned = actions.recordExam(
+    actions.recordExam(
       pid,
       { packId: config.packId, topicIds: config.topicIds, difficulty: config.difficulty, questions: exam.length, correct: g.filter((x) => x.correct).length, score },
       exam.map((e, i) => ({
@@ -58,13 +57,12 @@ export function ExamRun({ pid, config, onExit, onNew }: { pid: string; config: E
           : { prompt: e.q.prompt, expression: e.q.expression, given: g[i].answered ? describeUser(answers[i], e.q.answer) : '—', correct: describeCorrect(e.q.answer) },
       })),
     );
-    setStars(earned);
     setGraded(g);
     play(score >= 85 ? 'finish' : 'correct');
     scrollTo(0, 0);
   };
 
-  if (graded) return <ExamResults exam={exam} answers={answers} graded={graded} stars={stars} config={config} onExit={onExit} onNew={onNew} />;
+  if (graded) return <ExamResults exam={exam} answers={answers} graded={graded} config={config} onExit={onExit} onNew={onNew} />;
 
   const e = exam[index];
   const topic = topicById(e.topicId)!;
@@ -167,7 +165,6 @@ function ExamResults({
   exam,
   answers,
   graded,
-  stars,
   config,
   onExit,
   onNew,
@@ -175,7 +172,6 @@ function ExamResults({
   exam: ExamQuestion[];
   answers: UserAnswer[];
   graded: Graded[];
-  stars: number;
   config: ExamConfig;
   onExit: () => void;
   onNew: () => void;
@@ -207,7 +203,7 @@ function ExamResults({
         <h1>{grade.label}</h1>
         <p className="muted">{grade.cheer}</p>
         <p className="small-text muted">
-          {graded.filter((g) => g.correct).length} מתוך {exam.length} תשובות נכונות · רמה: {diff.label} · +{stars} ⭐
+          {graded.filter((g) => g.correct).length} מתוך {exam.length} תשובות נכונות · רמה: {diff.label}
         </p>
       </div>
 

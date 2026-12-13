@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnswerInput, describeCorrect, describeUser, emptyUserAnswer } from '../components/AnswerInput';
 import { Expression, MathText } from '../components/MathText';
 import { Visual } from '../components/Visual';
 import { checkAnswer, isComplete, type UserAnswer } from '../engine/check';
 import { pick } from '../engine/math';
 import { play } from '../engine/sound';
-import { actions, getData, mastery, topicProgress } from '../engine/store';
+import { actions, getData, topicProgress } from '../engine/store';
 import type { Level, Question } from '../engine/types';
 import { dirClass, topicById } from '../curricula';
-import { Stars } from './Home';
 
 export const SESSION_LEN = 10;
 
@@ -23,9 +22,6 @@ interface Current {
 
 const PRAISE = ['מעולה! 🎉', 'כל הכבוד! 👏', 'נכון מאוד! ✨', 'יופי! 💪', 'אליפות! 🏆', 'מדויק! 🎯', 'וואו! 🤩'];
 
-const masterySnapshot = (pid: string, topicIds: string[]) =>
-  Object.fromEntries(topicIds.map((id) => [id, mastery(topicProgress(getData(), pid, id))])) as Record<string, number>;
-
 function nextQuestion(pid: string, topicIds: string[], prevKey?: string): Current {
   for (let tries = 0; tries < 6; tries++) {
     const topicId = pick(topicIds);
@@ -39,17 +35,55 @@ function nextQuestion(pid: string, topicIds: string[], prevKey?: string): Curren
   return { topicId, level, q: topicById(topicId)!.generate(level) };
 }
 
-export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicIds: string[]; title: string; onExit: () => void }) {
-  const [startMastery, setStartMastery] = useState(() => masterySnapshot(pid, topicIds));
+type Result = 'first' | 'second' | 'wrong';
+
+/** A part of the session for the results screen: a sub-topic when the topic has them, otherwise the topic. */
+interface Part {
+  key: string;
+  topicId: string;
+  title: string;
+  right: number;
+  total: number;
+}
+
+/** Below this share of right answers a part counts as hard, and the results offer its lesson. */
+export const WEAK_SHARE = 0.6;
+
+export function partsOf(log: { result: Result; topicId: string; sub?: string }[]): Part[] {
+  const parts = new Map<string, Part>();
+  for (const r of log) {
+    const topic = topicById(r.topicId)!;
+    const sub = r.sub ? topic.subtopics?.find((x) => x.id === r.sub) : undefined;
+    const key = sub ? `${r.topicId}/${sub.id}` : r.topicId;
+    const p = parts.get(key) ?? { key, topicId: r.topicId, title: sub ? sub.title : topic.title, right: 0, total: 0 };
+    p.total++;
+    if (r.result !== 'wrong') p.right++;
+    parts.set(key, p);
+  }
+  return [...parts.values()];
+}
+
+export function Practice({
+  pid,
+  topicIds,
+  title,
+  onExit,
+  onLesson,
+}: {
+  pid: string;
+  topicIds: string[];
+  title: string;
+  onExit: () => void;
+  /** Open a topic's lesson (offered on the results for parts that were hard). */
+  onLesson: (topicId: string) => void;
+}) {
   const [cur, setCur] = useState<Current>(() => nextQuestion(pid, topicIds));
   const [user, setUser] = useState<UserAnswer>(() => emptyUserAnswer(cur.q.answer));
   const [phase, setPhase] = useState<Phase>('answering');
   const [hintUsed, setHintUsed] = useState(false);
   const [note, setNote] = useState<string>();
   const [index, setIndex] = useState(0);
-  const [results, setResults] = useState<('first' | 'second' | 'wrong')[]>([]);
-  const [earned, setEarned] = useState(0);
-  const [lastStars, setLastStars] = useState(0);
+  const [results, setResults] = useState<{ result: Result; topicId: string; sub?: string }[]>([]);
   const [toast, setToast] = useState<string>();
   const [showSolution, setShowSolution] = useState(false);
   const [done, setDone] = useState(false);
@@ -64,7 +98,7 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
     return () => clearTimeout(t);
   }, [answered]);
 
-  const record = (result: 'first' | 'second' | 'wrong', u: UserAnswer) => {
+  const record = (result: Result, u: UserAnswer) => {
     const r = actions.recordAnswer(
       pid,
       cur.topicId,
@@ -72,9 +106,7 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
       result,
       result === 'wrong' ? { prompt: cur.q.prompt, expression: cur.q.expression, given: describeUser(u, cur.q.answer), correct: describeCorrect(cur.q.answer) } : undefined,
     );
-    setResults((rs) => [...rs, result]);
-    setEarned((e) => e + r.stars);
-    setLastStars(r.stars);
+    setResults((rs) => [...rs, { result, topicId: cur.topicId, sub: cur.q.sub }]);
     if (r.levelChange === 1) {
       setToast(`🚀 עלית לרמה ${cur.level + 1}!`);
       play('levelup');
@@ -112,10 +144,8 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
   };
 
   const restart = () => {
-    setStartMastery(masterySnapshot(pid, topicIds));
     setDone(false);
     setResults([]);
-    setEarned(0);
     setIndex(0);
     setToast(undefined);
     loadQuestion(nextQuestion(pid, topicIds));
@@ -134,43 +164,46 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
   };
 
   if (done) {
-    const correct = results.filter((r) => r !== 'wrong').length;
-    const firsts = results.filter((r) => r === 'first').length;
-    const gained = topicIds.filter((id) => mastery(topicProgress(getData(), pid, id)) > startMastery[id]);
+    const right = results.filter((r) => r.result !== 'wrong').length;
+    const parts = partsOf(results);
+    const hard = parts.filter((p) => p.right / p.total < WEAK_SHARE);
     return (
       <div className="screen summary">
-        {correct >= 7 && <Confetti />}
-        <div className="big-emoji">{correct >= 9 ? '🏆' : correct >= 7 ? '🎉' : correct >= 5 ? '👍' : '💪'}</div>
-        <h1>{correct >= 9 ? 'מדהים!' : correct >= 7 ? 'כל הכבוד!' : correct >= 5 ? 'עבודה טובה!' : 'ממשיכים להתאמן!'}</h1>
-        <div className="card summary-card">
-          <div className="stat">
-            <b>
-              {correct}/{SESSION_LEN}
-            </b>
-            <span>תשובות נכונות</span>
-          </div>
-          <div className="stat">
-            <b>{firsts}</b>
-            <span>בניסיון ראשון</span>
-          </div>
-          <div className="stat">
-            <b>+{earned} ⭐</b>
-            <span>כוכבים</span>
-          </div>
-        </div>
-        {gained.map((id) => (
-          <div key={id} className="card gained">
-            קיבלת כוכב חדש ב<b>{topicById(id)!.title}</b>! <Stars n={mastery(topicProgress(getData(), pid, id))} />
-          </div>
-        ))}
-        <div className="dots">
+        <h1>סיימתם!</h1>
+        <p className="summary-line">
+          {right === 1 ? 'תשובה נכונה אחת' : `${right} תשובות נכונות`} מתוך {SESSION_LEN}
+        </p>
+        <div className="dots" aria-hidden>
           {results.map((r, i) => (
-            <span key={i} className={`dot ${r}`} />
+            <span key={i} className={`dot ${r.result}`} />
           ))}
+        </div>
+        <div className="card parts">
+          <h3>{parts.length > 1 ? 'לפי חלק' : 'הנושא'}</h3>
+          <ul>
+            {parts.map((p) => (
+              <li key={p.key} className={p.right / p.total < WEAK_SHARE ? 'hard' : ''}>
+                <span className="part-title">{p.title}</span>
+                <span className="part-score">
+                  {p.right} מתוך {p.total}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {hard.length > 0 && (
+            <div className="part-help">
+              <p>{hard.length === 1 ? 'החלק הזה היה קשה. כדאי לקרוא שוב את ההסבר:' : 'החלקים האלה היו קשים. כדאי לקרוא שוב את ההסבר:'}</p>
+              {[...new Set(hard.map((p) => p.topicId))].map((id) => (
+                <button key={id} className="btn ghost" onClick={() => onLesson(id)}>
+                  📖 {topicById(id)!.title}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="row center">
           <button className="btn primary" onClick={restart}>
-            עוד סבב 🔁
+            עוד סבב
           </button>
           <button className="btn ghost" onClick={onExit}>
             חזרה לנושאים
@@ -195,7 +228,9 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
         <div className="pbar" aria-label={`שאלה ${index + 1} מתוך ${SESSION_LEN}`}>
           <div className="pfill" style={{ width: `${(index / SESSION_LEN) * 100}%` }} />
         </div>
-        <span className="chip">⭐ {earned}</span>
+        <span className="qcount">
+          {index + 1}/{SESSION_LEN}
+        </span>
       </header>
       <div className="qmeta">
         {topicIds.length > 1 ? `${topic.emoji} ${topic.title}` : title} · רמה {cur.level}
@@ -220,7 +255,7 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
           </p>
         )}
 
-        {phase !== 'answering' && <p className={`feedback ${phase}`}>{message}{phase === 'correct' && lastStars > 0 && <span className="earned"> +{lastStars}⭐</span>}</p>}
+        {phase !== 'answering' && <p className={`feedback ${phase}`}>{message}</p>}
 
         {phase === 'correct' && !showSolution && (
           <button className="link small" onClick={() => setShowSolution(true)}>
@@ -258,7 +293,7 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
         )}
         {answered && (
           <button className="btn primary wide" onClick={next} ref={nextRef}>
-            {index + 1 >= SESSION_LEN ? 'לסיכום 🏁' : 'הבא ←'}
+            {index + 1 >= SESSION_LEN ? 'לתוצאות' : 'הבא ←'}
           </button>
         )}
       </div>
@@ -266,15 +301,3 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
   );
 }
 
-function Confetti() {
-  const bits = useMemo(() => Array.from({ length: 36 }, (_, i) => ({ left: Math.random() * 100, delay: Math.random() * 0.8, emoji: pick(['🎉', '⭐', '✨', '🎊', '💜', '🟡']), dur: 2 + Math.random() * 1.5, key: i })), []);
-  return (
-    <div className="confetti" aria-hidden>
-      {bits.map((b) => (
-        <span key={b.key} style={{ left: `${b.left}%`, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s` }}>
-          {b.emoji}
-        </span>
-      ))}
-    </div>
-  );
-}

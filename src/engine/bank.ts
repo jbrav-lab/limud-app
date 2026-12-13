@@ -36,7 +36,7 @@ export const FALSE_LABEL = 'לא נכון ✘';
 
 export function bankQuestion(item: BankItem): Question {
   const solution = Array.isArray(item.why) ? item.why : [item.why];
-  const common = { solution, hint: item.hint, wordProblem: true };
+  const common = { solution, hint: item.hint, wordProblem: true, ...(item.s ? { sub: item.s } : {}) };
   if ('tf' in item) {
     return { ...common, prompt: `נכון או לא נכון?\n**${item.tf}**`, answer: { kind: 'choice', options: [TRUE_LABEL, FALSE_LABEL], correct: item.t ? 0 : 1 } };
   }

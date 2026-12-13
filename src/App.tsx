@@ -146,6 +146,20 @@ export default function App() {
         </WithPacks>
       );
     case 'practice':
-      return <WithPacks ids={packIds}>{() => <Practice key={route.topicIds.join()} pid={childId} topicIds={route.topicIds} title={route.title} onExit={back} />}</WithPacks>;
+      return (
+        <WithPacks ids={packIds}>
+          {() => (
+            <Practice
+              key={route.topicIds.join()}
+              pid={childId}
+              topicIds={route.topicIds}
+              title={route.title}
+              onExit={back}
+              // one topic is practised from its lesson, so going back reaches it; mixed practice opens the lesson anew
+              onLesson={(id) => (route.topicIds.length === 1 ? back() : go({ s: 'lesson', topicId: id }))}
+            />
+          )}
+        </WithPacks>
+      );
   }
 }

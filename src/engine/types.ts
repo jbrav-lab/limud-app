@@ -52,6 +52,8 @@ export interface Question {
   solution: RichText[];
   /** A story/word problem: fractions in its prompt must appear in words AND as numbers (frBoth). */
   wordProblem?: boolean;
+  /** The sub-topic it comes from (bank topics with `subtopics`), for results by part. */
+  sub?: string;
 }
 
 export type LessonBlock =
