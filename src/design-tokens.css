@@ -29,7 +29,7 @@
   --unit-naturals: #4e9a7a;
   --unit-data: #5b7c99;
   --unit-geometry: #8a6fb0;
-  --shadow: 0 4px 0 rgba(30, 41, 59, 0.08), 0 8px 24px rgba(30, 41, 59, 0.06);
+  --shadow: 0 1px 2px rgba(30, 41, 59, 0.06);
 }
 [data-theme="endurance"] {
   color-scheme: light;
@@ -61,7 +61,7 @@
   --unit-naturals: #6b8e78;
   --unit-data: #5e8a9e;
   --unit-geometry: #8c7aa8;
-  --shadow: 0 4px 0 rgba(38, 48, 43, 0.08), 0 8px 24px rgba(38, 48, 43, 0.06);
+  --shadow: 0 1px 2px rgba(38, 48, 43, 0.06);
 }
 [data-theme="darkfocus"] {
   color-scheme: dark;
@@ -93,7 +93,7 @@
   --unit-naturals: #6ccb8c;
   --unit-data: #7a9cf0;
   --unit-geometry: #c192e8;
-  --shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 [data-theme="detail"] {
   color-scheme: light;
@@ -125,16 +125,16 @@
   --unit-naturals: #3e8e6e;
   --unit-data: #5c6f99;
   --unit-geometry: #8d5fa8;
-  --shadow: 0 4px 0 rgba(43, 45, 66, 0.08), 0 8px 24px rgba(43, 45, 66, 0.06);
+  --shadow: 0 1px 2px rgba(43, 45, 66, 0.06);
 }
 :root {
   --space-gutter: 16px;
   --space-gap: 10px;
   --space-stack: 14px;
   --space-section: 22px;
-  --radius: 18px;
-  --radius-md: 14px;
-  --radius-sm: 12px;
+  --radius: 12px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
   --radius-pill: 999px;
-  --font-sans: Rubik, system-ui, sans-serif;
+  --font-sans: "Noto Sans Hebrew", system-ui, sans-serif;
 }

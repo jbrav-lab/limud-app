@@ -35,7 +35,7 @@ writeFileSync(new URL('src/design-tokens.css', root), css);
 const app = readFileSync(new URL('src/styles.css', root), 'utf8').replace(/^﻿/, '');
 writeFileSync(
   new URL('design/bundle.css', root),
-  `@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap');\n/* App stylesheet (src/styles.css), copied by scripts/design-tokens.mjs. */\n${app}`,
+  `@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;700&display=swap');\n/* App stylesheet (src/styles.css), copied by scripts/design-tokens.mjs. */\n${app}`,
 );
 
 // ---------- contrast check ----------

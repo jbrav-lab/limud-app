@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ParentTestsBanner } from './ChildTests';
 import { gradeLabel, packsForGrade, usePacks } from '../curricula';
 import type { Pack } from '../curricula/types';
-import { mastery, topicProgress, useData } from '../engine/store';
+import { topicProgress, useData } from '../engine/store';
 import { TopBar } from './Home';
 
 /** Renders children once the given curriculum packs are loaded. */
@@ -49,15 +49,15 @@ export function Subjects({
       <div className="subject-grid">
         {infos.map((info) => {
           const pack = packs?.find((p) => p.id === info.id);
-          const earned = pack ? pack.topics.reduce((s, t) => s + mastery(topicProgress(data, pid, t.id)), 0) : 0;
-          const max = pack ? pack.topics.length * 3 : 0;
+          const practised = pack ? pack.topics.filter((t) => topicProgress(data, pid, t.id).attempts > 0).length : 0;
+          const total = pack ? pack.topics.length : 0;
           return (
             <button key={info.id} className="subject-card" onClick={() => onPick(info.id)}>
               <span className="s-emoji">{info.emoji}</span>
               <span className="s-title">{info.title}</span>
               {pack && (
                 <span className="s-meta">
-                  ★ {earned}/{max}
+                  {practised ? `${practised} מתוך ${total} נושאים` : `${total} נושאים`}
                 </span>
               )}
             </button>
