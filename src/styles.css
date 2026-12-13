@@ -138,6 +138,13 @@ h3 { font-size: 1.05rem; margin: 0 0 10px; }
 .lesson-body figcaption { color: var(--muted); font-size: 0.95rem; }
 .tip { background: var(--tip); border-radius: var(--radius-sm); padding: 10px 12px; }
 .example { background: var(--tint); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; }
+/* a topic's parts, each with a short lesson (Lesson.tsx) */
+.part-links { display: flex; flex-direction: column; padding: 4px 16px; }
+.part-link { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; background: none; border: none; border-bottom: 1px solid var(--line); font: inherit; font-weight: 600; color: var(--ink); text-align: start; }
+.part-link:last-child { border-bottom: none; }
+.lesson-offer { margin-top: 10px; width: 100%; }
+.lesson-sheet { max-height: 85vh; overflow-y: auto; }
+.lesson-sheet .lesson-body { box-shadow: none; padding: 0; }
 .example .expression { font-size: 1.25rem; margin: 6px 0 0; }
 
 /* math */

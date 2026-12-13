@@ -113,6 +113,11 @@ describe('question banks', () => {
 
 describe('sub-topics', () => {
   for (const topic of TOPICS.filter((t) => t.subtopics)) {
+    it(`${topic.id}: short lessons per part are all there or none, and none is empty`, () => {
+      const withLesson = topic.subtopics!.filter((s) => s.lesson);
+      expect([0, topic.subtopics!.length], 'some parts have a short lesson and some don’t').toContain(withLesson.length);
+      for (const s of withLesson) expect(s.lesson!.length, `${s.id}: empty lesson`).toBeGreaterThan(0);
+    });
     it(`${topic.id}: every question names a sub-topic, each sub-topic has enough questions and asks only its own`, () => {
       const ids = topic.subtopics!.map((s) => s.id);
       expect(new Set(ids).size, 'duplicate sub-topic ids').toBe(ids.length);

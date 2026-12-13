@@ -1,4 +1,4 @@
-import type { LessonBlock, Level, Question, RichText, Topic } from './types';
+import type { LessonBlock, Level, Question, RichText, Topic, Subtopic } from './types';
 import { shuffle } from './math';
 
 /**
@@ -93,7 +93,7 @@ export function bankTopic(t: {
   emoji: string;
   lesson: LessonBlock[];
   items: BankItem[];
-  subtopics?: { id: string; title: string }[];
+  subtopics?: Subtopic[];
 }): Topic {
   return {
     id: t.id,

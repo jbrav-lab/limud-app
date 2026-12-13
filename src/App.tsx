@@ -16,8 +16,8 @@ type Route =
   | { s: 'profiles' }
   | { s: 'subjects' }
   | { s: 'home'; packId?: string }
-  | { s: 'lesson'; topicId: string }
-  | { s: 'practice'; topicIds: string[]; title: string }
+  | { s: 'lesson'; topicId: string; sub?: string }
+  | { s: 'practice'; topicIds: string[]; title: string; subs?: string[] }
   | { s: 'parent' }
   | { s: 'examSetup'; packId?: string }
   | { s: 'exam'; config: ExamConfig; startedAt: number }
@@ -142,7 +142,21 @@ export default function App() {
     case 'lesson':
       return (
         <WithPacks ids={packIds}>
-          {() => <Lesson pid={childId} topicId={route.topicId} onBack={back} onPractice={() => go({ s: 'practice', topicIds: [route.topicId], title: topicById(route.topicId)?.title ?? '' })} />}
+          {() => (
+            <Lesson
+              key={route.topicId + (route.sub ?? '')}
+              pid={childId}
+              topicId={route.topicId}
+              sub={route.sub}
+              onBack={back}
+              onPart={(sub) => go({ s: 'lesson', topicId: route.topicId, sub })}
+              onPractice={(sub) => {
+                const t = topicById(route.topicId);
+                const part = sub ? t?.subtopics?.find((x) => x.id === sub) : undefined;
+                go({ s: 'practice', topicIds: [route.topicId], title: part?.title ?? t?.title ?? '', ...(part ? { subs: [part.id] } : {}) });
+              }}
+            />
+          )}
         </WithPacks>
       );
     case 'practice':
@@ -150,13 +164,14 @@ export default function App() {
         <WithPacks ids={packIds}>
           {() => (
             <Practice
-              key={route.topicIds.join()}
+              key={route.topicIds.join() + (route.subs?.join() ?? '')}
               pid={childId}
               topicIds={route.topicIds}
               title={route.title}
+              subs={route.subs}
               onExit={back}
-              // one topic is practised from its lesson, so going back reaches it; mixed practice opens the lesson anew
-              onLesson={(id) => (route.topicIds.length === 1 ? back() : go({ s: 'lesson', topicId: id }))}
+              // one topic is practised from its lesson, so going back reaches it; a part's lesson or mixed practice opens anew
+              onLesson={(id, sub) => (route.topicIds.length === 1 && !sub && !route.subs ? back() : go({ s: 'lesson', topicId: id, ...(sub ? { sub } : {}) }))}
             />
           )}
         </WithPacks>

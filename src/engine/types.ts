@@ -72,8 +72,18 @@ export interface Topic {
   generate: (level: Level, subs?: readonly string[]) => Question;
   /** For bank-based topics: the authored items (used by tests and future tools). */
   bank?: readonly { l: Level; s?: string }[];
-  /** Parts of the topic a parent can pick on their own when building a test. Every bank item names one (`s`). */
-  subtopics?: readonly { id: string; title: string }[];
+  /**
+   * Parts of the topic: a parent can pick them on their own when building a test, and results and
+   * reports are given per part. Every bank item names one (`s`). `lesson`: a short lesson on just
+   * that part (if one part has one, all must).
+   */
+  subtopics?: readonly Subtopic[];
+}
+
+export interface Subtopic {
+  id: string;
+  title: string;
+  lesson?: LessonBlock[];
 }
 
 export interface Unit {

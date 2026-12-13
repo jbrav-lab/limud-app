@@ -8,6 +8,7 @@ import { play } from '../engine/sound';
 import { actions, getData, topicProgress } from '../engine/store';
 import type { Level, Question } from '../engine/types';
 import { dirClass, topicById } from '../curricula';
+import { LessonBody } from './Lesson';
 
 export const SESSION_LEN = 10;
 
@@ -22,17 +23,17 @@ interface Current {
 
 const PRAISE = ['מעולה! 🎉', 'כל הכבוד! 👏', 'נכון מאוד! ✨', 'יופי! 💪', 'אליפות! 🏆', 'מדויק! 🎯', 'וואו! 🤩'];
 
-function nextQuestion(pid: string, topicIds: string[], prevKey?: string): Current {
+function nextQuestion(pid: string, topicIds: string[], prevKey?: string, subs?: readonly string[]): Current {
   for (let tries = 0; tries < 6; tries++) {
     const topicId = pick(topicIds);
     const level = topicProgress(getData(), pid, topicId).level;
-    const q = topicById(topicId)!.generate(level);
+    const q = topicById(topicId)!.generate(level, subs);
     const key = q.prompt + (q.expression ?? '');
     if (key !== prevKey) return { topicId, level, q };
   }
   const topicId = pick(topicIds);
   const level = topicProgress(getData(), pid, topicId).level;
-  return { topicId, level, q: topicById(topicId)!.generate(level) };
+  return { topicId, level, q: topicById(topicId)!.generate(level, subs) };
 }
 
 type Result = 'first' | 'second' | 'wrong';
@@ -41,6 +42,8 @@ type Result = 'first' | 'second' | 'wrong';
 interface Part {
   key: string;
   topicId: string;
+  /** The sub-topic, when the part is one. */
+  sub?: string;
   title: string;
   right: number;
   total: number;
@@ -49,13 +52,16 @@ interface Part {
 /** Below this share of right answers a part counts as hard, and the results offer its lesson. */
 export const WEAK_SHARE = 0.6;
 
+/** After this many wrong answers in one part during a session, practice offers its short lesson. */
+export const LESSON_AFTER_WRONG = 2;
+
 export function partsOf(log: { result: Result; topicId: string; sub?: string }[]): Part[] {
   const parts = new Map<string, Part>();
   for (const r of log) {
     const topic = topicById(r.topicId)!;
     const sub = r.sub ? topic.subtopics?.find((x) => x.id === r.sub) : undefined;
     const key = sub ? `${r.topicId}/${sub.id}` : r.topicId;
-    const p = parts.get(key) ?? { key, topicId: r.topicId, title: sub ? sub.title : topic.title, right: 0, total: 0 };
+    const p = parts.get(key) ?? { key, topicId: r.topicId, ...(sub ? { sub: sub.id } : {}), title: sub ? sub.title : topic.title, right: 0, total: 0 };
     p.total++;
     if (r.result !== 'wrong') p.right++;
     parts.set(key, p);
@@ -67,17 +73,20 @@ export function Practice({
   pid,
   topicIds,
   title,
+  subs,
   onExit,
   onLesson,
 }: {
   pid: string;
   topicIds: string[];
   title: string;
+  /** Only these parts of the (single) topic. */
+  subs?: readonly string[];
   onExit: () => void;
-  /** Open a topic's lesson (offered on the results for parts that were hard). */
-  onLesson: (topicId: string) => void;
+  /** Open a topic's lesson, or the short lesson on one part (offered on the results for parts that were hard). */
+  onLesson: (topicId: string, sub?: string) => void;
 }) {
-  const [cur, setCur] = useState<Current>(() => nextQuestion(pid, topicIds));
+  const [cur, setCur] = useState<Current>(() => nextQuestion(pid, topicIds, undefined, subs));
   const [user, setUser] = useState<UserAnswer>(() => emptyUserAnswer(cur.q.answer));
   const [phase, setPhase] = useState<Phase>('answering');
   const [hintUsed, setHintUsed] = useState(false);
@@ -88,6 +97,7 @@ export function Practice({
   const [showSolution, setShowSolution] = useState(false);
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState('');
+  const [reading, setReading] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
   const answered = phase === 'correct' || phase === 'revealed';
 
@@ -142,6 +152,7 @@ export function Practice({
     setHintUsed(false);
     setNote(undefined);
     setShowSolution(false);
+    setReading(false);
   };
 
   const restart = () => {
@@ -149,7 +160,7 @@ export function Practice({
     setResults([]);
     setIndex(0);
     setToast(undefined);
-    loadQuestion(nextQuestion(pid, topicIds));
+    loadQuestion(nextQuestion(pid, topicIds, undefined, subs));
   };
 
   const next = () => {
@@ -160,7 +171,7 @@ export function Practice({
       play('finish');
       return;
     }
-    loadQuestion(nextQuestion(pid, topicIds, cur.q.prompt + (cur.q.expression ?? '')));
+    loadQuestion(nextQuestion(pid, topicIds, cur.q.prompt + (cur.q.expression ?? ''), subs));
     setIndex((i) => i + 1);
   };
 
@@ -180,7 +191,7 @@ export function Practice({
           ))}
         </div>
         <div className="card parts">
-          <h3>{parts.length > 1 ? 'לפי חלק' : 'הנושא'}</h3>
+          <h3>{parts.length > 1 ? 'לפי חלק' : parts[0]?.sub ? 'החלק' : 'הנושא'}</h3>
           <ul>
             {parts.map((p) => (
               <li key={p.key} className={p.right / p.total < WEAK_SHARE ? 'hard' : ''}>
@@ -194,9 +205,9 @@ export function Practice({
           {hard.length > 0 && (
             <div className="part-help">
               <p>{hard.length === 1 ? 'החלק הזה היה קשה. כדאי לקרוא שוב את ההסבר:' : 'החלקים האלה היו קשים. כדאי לקרוא שוב את ההסבר:'}</p>
-              {[...new Set(hard.map((p) => p.topicId))].map((id) => (
-                <button key={id} className="btn ghost" onClick={() => onLesson(id)}>
-                  📖 {topicById(id)!.title}
+              {lessonsFor(hard).map((l) => (
+                <button key={l.key} className="btn ghost" onClick={() => onLesson(l.topicId, l.sub)}>
+                  📖 {l.title}
                 </button>
               ))}
             </div>
@@ -216,6 +227,11 @@ export function Practice({
 
   const topic = topicById(cur.topicId)!;
   const a = cur.q.answer;
+  // The short lesson on this question's part (or the topic's lesson), offered after repeated mistakes in it.
+  const part = cur.q.sub ? topic.subtopics?.find((x) => x.id === cur.q.sub) : undefined;
+  const partLesson = part?.lesson ? { title: part.title, blocks: part.lesson } : { title: topic.title, blocks: topic.lesson };
+  const wrongInPart = results.filter((r) => r.result === 'wrong' && r.topicId === cur.topicId && (r.sub ?? '') === (cur.q.sub ?? '')).length;
+  const offerLesson = phase === 'revealed' && wrongInPart >= LESSON_AFTER_WRONG && partLesson.blocks.length > 0;
   const reveal = answered
     ? { correctIndex: a.kind === 'choice' ? a.correct : undefined, picked: user.kind === 'choice' ? user.index : undefined, correctSign: a.kind === 'compare' ? a.correct : undefined }
     : undefined;
@@ -263,6 +279,11 @@ export function Practice({
             איך פותרים?
           </button>
         )}
+        {offerLesson && (
+          <button className="btn ghost lesson-offer" onClick={() => setReading(true)}>
+            📖 הסבר קצר: {partLesson.title}
+          </button>
+        )}
         {showSolution && (
           <div className="solution">
             {phase === 'revealed' && (
@@ -298,7 +319,30 @@ export function Practice({
           </button>
         )}
       </div>
+
+      {reading && (
+        <div className="sheet-backdrop" onClick={() => setReading(false)}>
+          <div className="sheet lesson-sheet" role="dialog" aria-modal="true" aria-label={partLesson.title} onClick={(e) => e.stopPropagation()}>
+            <h2>📖 {partLesson.title}</h2>
+            <LessonBody blocks={partLesson.blocks} topicId={cur.topicId} />
+            <button className="btn primary wide" onClick={() => setReading(false)}>
+              הבנתי, חוזרים לשאלה
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
+/** One lesson button per hard part: its short lesson if it has one, otherwise its topic's (once). */
+function lessonsFor(hard: Part[]) {
+  const out = new Map<string, { key: string; topicId: string; sub?: string; title: string }>();
+  for (const p of hard) {
+    const topic = topicById(p.topicId)!;
+    const own = p.sub && topic.subtopics?.find((x) => x.id === p.sub)?.lesson;
+    const l = own ? { key: p.key, topicId: p.topicId, sub: p.sub, title: p.title } : { key: p.topicId, topicId: p.topicId, title: topic.title };
+    out.set(l.key, l);
+  }
+  return [...out.values()];
+}
