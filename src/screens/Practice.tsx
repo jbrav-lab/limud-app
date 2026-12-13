@@ -29,11 +29,13 @@ function nextQuestion(pid: string, topicIds: string[], prevKey?: string, subs?: 
     const level = topicProgress(getData(), pid, topicId).level;
     const q = topicById(topicId)!.generate(level, subs);
     const key = q.prompt + (q.expression ?? '');
-    if (key !== prevKey) return { topicId, level, q };
+    // a bank may lend a question from a nearby level once this one is used up: it counts at its own level
+    if (key !== prevKey) return { topicId, level: q.level ?? level, q };
   }
   const topicId = pick(topicIds);
   const level = topicProgress(getData(), pid, topicId).level;
-  return { topicId, level, q: topicById(topicId)!.generate(level, subs) };
+  const q = topicById(topicId)!.generate(level, subs);
+  return { topicId, level: q.level ?? level, q };
 }
 
 type Result = 'first' | 'second' | 'wrong';

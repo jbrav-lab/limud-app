@@ -58,11 +58,11 @@ export function buildExam(
     const levels = ([level, level - 1, level + 1, level - 2, level + 2] as number[]).filter((l): l is Level => l >= 1 && l <= 3);
     turn: for (const lv of levels)
       for (let tries = 0; tries < 30; tries++) {
-        const q = topic.generate(lv, subsFor(topic.id));
+        const q = topic.generate(lv, subsFor(topic.id), 'test');
         const key = questionKey(q);
         if (seen.has(key)) continue;
         seen.add(key);
-        out.push({ topicId: topic.id, level: lv, q });
+        out.push({ topicId: topic.id, level: q.level ?? lv, q });
         break turn;
       }
   }
@@ -80,7 +80,7 @@ export function swapQuestion(exam: ExamQuestion[], index: number, topic: Topic, 
   const old = exam[index];
   const used = new Set(exam.map((e) => questionKey(e.q)));
   for (let tries = 0; tries < 40; tries++) {
-    const q = topic.generate(old.level, subs);
+    const q = topic.generate(old.level, subs, 'test');
     if (used.has(questionKey(q))) continue;
     return exam.map((e, i) => (i === index ? { ...old, q } : e));
   }

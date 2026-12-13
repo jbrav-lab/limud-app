@@ -75,6 +75,8 @@ function securityMeta(): Plugin {
 
 export default defineConfig({
   base: './',
+  // Fonts stay files: the CSP allows font-src 'self' only, so a font inlined as data: would be blocked.
+  build: { assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) },
   plugins: [
     react(),
     securityMeta(),

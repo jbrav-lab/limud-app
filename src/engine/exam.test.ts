@@ -47,7 +47,8 @@ describe('exam', () => {
     expect(next).toHaveLength(10);
     expect(next.filter((e, i) => e !== exam[i]).length).toBe(1);
     expect(next[3]).toMatchObject({ topicId: exam[3].topicId, level: exam[3].level, points: exam[3].points });
-    expect(next[3].q.prompt + JSON.stringify(next[3].q.answer)).not.toBe(exam[3].q.prompt + JSON.stringify(exam[3].q.answer));
+    const key = (q: (typeof exam)[number]['q']) => q.prompt + (q.expression ?? '') + JSON.stringify(q.visual ?? '') + JSON.stringify(q.answer);
+    expect(key(next[3].q)).not.toBe(key(exam[3].q));
     expect(next.reduce((s, e) => s + e.points, 0)).toBe(100);
   });
 

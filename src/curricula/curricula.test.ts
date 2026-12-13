@@ -96,17 +96,23 @@ function assertWellFormed(q: Question, where: string) {
 describe('question banks', () => {
   for (const topic of TOPICS.filter((t) => t.bank)) {
     it(`${topic.id} has questions at every level, all reachable`, () => {
-      for (const l of [1, 2, 3]) expect(topic.bank!.filter((it) => it.l === l).length, `${topic.id} level ${l}`).toBeGreaterThanOrEqual(3);
-      // over many draws, every item of a level is asked (the bank rotates instead of repeating)
-      for (const l of [1, 2, 3] as Level[]) {
-        const n = topic.bank!.filter((it) => it.l === l).length;
-        const seen = new Set<string>();
-        for (let i = 0; i < n * 30; i++) {
-          const q = topic.generate(l);
-          seen.add(q.prompt + '|' + describeCorrect(q.answer)); // two items may share a prompt with different answers
+      const bank = topic.bank as readonly { l: Level; x?: true }[];
+      const practice = (l: number) => bank.filter((it) => it.l === l && !it.x).length;
+      const testOnly = (l: number) => bank.filter((it) => it.l === l && it.x).length;
+      for (const l of [1, 2, 3]) expect(practice(l), `${topic.id} level ${l}: practice questions`).toBeGreaterThanOrEqual(3);
+      // test-only questions are optional, but a topic that has them has them at every level
+      if (bank.some((it) => it.x)) for (const l of [1, 2, 3]) expect(testOnly(l), `${topic.id} level ${l}: test-only questions`).toBeGreaterThanOrEqual(3);
+      // over many draws, every item of a level is asked: practice items in practice, all items in tests
+      for (const [use, count] of [['practice', practice], ['test', (l: number) => practice(l) + testOnly(l)]] as const)
+        for (const l of [1, 2, 3] as Level[]) {
+          const n = count(l);
+          const seen = new Set<string>();
+          for (let i = 0; i < n * 30; i++) {
+            const q = topic.generate(l, undefined, use);
+            if (q.level === l) seen.add(q.prompt + '|' + describeCorrect(q.answer)); // two items may share a prompt with different answers
+          }
+          expect(seen.size, `${topic.id} level ${l} (${use}): asked ${seen.size} of ${n}`).toBe(n);
         }
-        expect(seen.size, `${topic.id} level ${l}: asked ${seen.size} of ${n}`).toBe(n);
-      }
     });
   }
 });

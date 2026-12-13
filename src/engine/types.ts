@@ -54,6 +54,8 @@ export interface Question {
   wordProblem?: boolean;
   /** The sub-topic it comes from (bank topics with `subtopics`), for results by part. */
   sub?: string;
+  /** The level of the bank item it came from (practice may borrow from a nearby level once one is used up). */
+  level?: Level;
 }
 
 export type LessonBlock =
@@ -68,8 +70,11 @@ export interface Topic {
   title: string;
   emoji: string;
   lesson: LessonBlock[];
-  /** `subs`: only questions from these sub-topics (bank topics with `subtopics`); omitted = all. */
-  generate: (level: Level, subs?: readonly string[]) => Question;
+  /**
+   * `subs`: only questions from these sub-topics (bank topics with `subtopics`); omitted = all.
+   * `use`: 'practice' (default) never asks a bank's test-only items; 'test' asks them first.
+   */
+  generate: (level: Level, subs?: readonly string[], use?: QuestionUse) => Question;
   /** For bank-based topics: the authored items (used by tests and future tools). */
   bank?: readonly { l: Level; s?: string }[];
   /**
@@ -79,6 +84,9 @@ export interface Topic {
    */
   subtopics?: readonly Subtopic[];
 }
+
+/** What a question is for: practice, or a test (which may use test-only bank items). */
+export type QuestionUse = 'practice' | 'test';
 
 export interface Subtopic {
   id: string;

@@ -78,6 +78,9 @@ for (const f of files.filter((f) => f.endsWith('.html'))) {
   }
 }
 
+// 2b. No fonts inlined as data: (the CSP allows font-src 'self' only, so the browser would block them).
+for (const f of files.filter((f) => f.endsWith('.css'))) if (readFileSync(f, 'utf8').includes('data:font')) fail(`${rel(f)}: font inlined as data: (blocked by font-src 'self')`);
+
 // 3. No third-party addresses. These hosts appear only inside library error messages and XML namespaces, never as requests.
 // github.com and localhost: links in @supabase/supabase-js error messages, and its unused default auth address
 // (http://localhost:9999; the client is always given the project's own URL, and connect-src blocks anything else).
