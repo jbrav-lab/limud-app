@@ -259,6 +259,8 @@ h3 { font-size: 1.05rem; margin: 0 0 10px; }
 .report td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .report td:first-child { font-weight: 500; }
 .report tr.weak td { background: var(--bad-soft); }
+.report tr.sub td { font-size: 0.8rem; padding-top: 3px; padding-bottom: 3px; }
+.report tr.sub td:first-child { font-weight: 400; padding-inline-start: 18px; color: var(--muted); }
 .report .levels { white-space: nowrap; }
 @media (max-width: 480px) { .report th:nth-child(6), .report td:nth-child(6) { display: none; } }
 .mistakes { list-style: none; padding: 0; margin: 0; }

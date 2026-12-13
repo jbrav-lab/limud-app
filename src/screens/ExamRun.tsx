@@ -52,6 +52,7 @@ export function ExamRun({ pid, config, onExit, onNew }: { pid: string; config: E
         topicId: e.topicId,
         level: e.level,
         correct: g[i].correct,
+        sub: e.q.sub,
         mistake: g[i].correct
           ? undefined
           : { prompt: e.q.prompt, expression: e.q.expression, given: g[i].answered ? describeUser(answers[i], e.q.answer) : '—', correct: describeCorrect(e.q.answer) },

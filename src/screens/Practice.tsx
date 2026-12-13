@@ -105,6 +105,7 @@ export function Practice({
       cur.level,
       result,
       result === 'wrong' ? { prompt: cur.q.prompt, expression: cur.q.expression, given: describeUser(u, cur.q.answer), correct: describeCorrect(cur.q.answer) } : undefined,
+      cur.q.sub,
     );
     setResults((rs) => [...rs, { result, topicId: cur.topicId, sub: cur.q.sub }]);
     if (r.levelChange === 1) {

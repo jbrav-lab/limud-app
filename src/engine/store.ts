@@ -444,6 +444,28 @@ export function childProgress(d: AppData, profileId: string): ChildProgress {
   return v;
 }
 
+/**
+ * Sub-topic counters (for the parent's report by part) are stored beside the topic's own, under
+ * "<topicId>--<subId>", with the same shape. That key still fits every topic-id rule (backup
+ * sanitizer, sync database), so no new data version is needed. Only attempts and right answers
+ * matter there; the adaptive level stays the topic's.
+ */
+export const subKey = (topicId: string, sub: string) => `${topicId}--${sub}`;
+
+function bumpSub(topics: Record<string, TopicProgress>, topicId: string, sub: string | undefined, level: Level, result: 'first' | 'second' | 'wrong', now: number) {
+  if (!sub) return;
+  const key = subKey(topicId, sub);
+  const tp: TopicProgress = { ...(topics[key] ?? emptyTopic()) };
+  tp.byLevel = [...tp.byLevel] as [number, number, number];
+  tp.attempts++;
+  tp.lastAt = tp.updatedAt = now;
+  if (result === 'first') {
+    tp.firstTry++;
+    tp.byLevel[level - 1]++;
+  } else if (result === 'second') tp.secondTry++;
+  topics[key] = tp;
+}
+
 export function topicProgress(d: AppData, profileId: string, topicId: string): TopicProgress {
   return d.progress[profileId]?.topics[topicId] ?? emptyTopic();
 }
@@ -546,6 +568,8 @@ export const actions = {
     level: Level,
     result: 'first' | 'second' | 'wrong',
     mistake?: Omit<Mistake, 'id' | 'at' | 'topicId'>,
+    /** The question's sub-topic, if its topic has them. */
+    sub?: string,
   ): { stars: number; levelChange: -1 | 0 | 1 } {
     let out = { stars: 0, levelChange: 0 as -1 | 0 | 1 };
     updateChild(profileId, (child, row) => {
@@ -584,7 +608,9 @@ export const actions = {
       const day = today();
       row.daily[day] = (row.daily[day] ?? 0) + 1;
       row.stars += stars;
-      child.topics = { ...child.topics, [topicId]: tp };
+      const topics = { ...child.topics, [topicId]: tp };
+      bumpSub(topics, topicId, sub, level, result, tp.lastAt);
+      child.topics = topics;
       if (result === 'wrong' && mistake) {
         child.mistakes = [{ ...mistake, id: uuid(), at: Date.now(), topicId }, ...child.mistakes].slice(0, MAX_MISTAKES);
       }
@@ -600,7 +626,7 @@ export const actions = {
   recordExam(
     profileId: string,
     exam: Omit<ExamRecord, 'id' | 'at'> & { id?: string },
-    answers: { topicId: string; level: Level; correct: boolean; mistake?: Omit<Mistake, 'id' | 'at' | 'topicId'> }[],
+    answers: { topicId: string; level: Level; correct: boolean; sub?: string; mistake?: Omit<Mistake, 'id' | 'at' | 'topicId'> }[],
   ): number {
     const stars = Math.round(exam.score / 10);
     updateChild(profileId, (child, row) => {
@@ -617,6 +643,7 @@ export const actions = {
           tp.byLevel[a.level - 1]++;
         } else if (a.mistake) mistakes.push({ ...a.mistake, id: uuid(), at: now, topicId: a.topicId });
         topics[a.topicId] = tp;
+        bumpSub(topics, a.topicId, a.sub, a.level, a.correct ? 'first' : 'wrong', now);
       }
       const day = today();
       row.daily[day] = (row.daily[day] ?? 0) + answers.length;

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Expression, MathText } from '../components/MathText';
-import { actions, childProgress, deriveTotals, emptyChild, emptyTopic, mastery, today, useData, type ChildProgress, type TopicProgress } from '../engine/store';
+import { actions, childProgress, deriveTotals, emptyChild, emptyTopic, mastery, subKey, today, useData, type ChildProgress, type TopicProgress } from '../engine/store';
 import { mergeChild } from '../engine/merge';
 import { parentSignedIn, useRemoteChildren, useRemoteProgress } from '../sync/useRemote';
 import { MAX_BACKUP_BYTES, backupJson, readBackup } from '../engine/backup';
@@ -10,6 +10,7 @@ import { syncEnabled } from '../sync/client';
 import { pinResetAllowed, signInWithGoogle, takePinResetReturn } from '../sync/family';
 import { PACKS, dirClass, gradeLabel, packInfo, topicById } from '../curricula';
 import type { Pack } from '../curricula/types';
+import type { Topic } from '../engine/types';
 import { WithPacks } from './Subjects';
 import { ParentTestsPanel } from './ParentTests';
 import { Levels } from './Home';
@@ -189,6 +190,10 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
   // Per subject: its topics, what was practised, what needs work, and its own recent mistakes (owner, 2026-11-20).
   const isWeak = (tp: TopicProgress) => tp.attempts >= 6 && tp.firstTry / tp.attempts < 0.6;
   const rate = (tp: TopicProgress) => tp.firstTry / tp.attempts;
+  // Parts of a topic (sub-topics) need fewer answers before they count: each gets a share of the topic's questions.
+  const SUB_MIN = 4;
+  const subOf = (t: Topic, sub: string) => c.topics[subKey(t.id, sub)] ?? emptyTopic();
+  const pctOf = (tp: TopicProgress) => Math.round(((tp.firstTry + tp.secondTry * 0.5) / tp.attempts) * 100);
   const subjects = packs.map((p) => {
     const items = p.topics.map((t) => ({ t, tp: c.topics[t.id] ?? emptyTopic() }));
     const ids = new Set(p.topics.map((t) => t.id));
@@ -200,11 +205,15 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
       practised: items.filter((x) => x.tp.attempts > 0).length,
       lastAt: Math.max(0, ...items.map((x) => x.tp.lastAt || 0)),
       weak: items.filter((x) => isWeak(x.tp)).sort((a, b) => rate(a.tp) - rate(b.tp)),
+      weakSubs: items
+        .flatMap(({ t }) => (t.subtopics ?? []).map((st) => ({ t, st, tp: subOf(t, st.id) })))
+        .filter((x) => x.tp.attempts >= SUB_MIN && rate(x.tp) < 0.6)
+        .sort((a, b) => rate(a.tp) - rate(b.tp)),
       notStarted: items.filter((x) => x.tp.attempts === 0),
       mistakes: c.mistakes.filter((m) => ids.has(m.topicId)),
     };
   });
-  const weakCount = subjects.reduce((s, x) => s + x.weak.length, 0);
+  const weakCount = subjects.reduce((s, x) => s + x.weak.length + x.weakSubs.length, 0);
   const notStartedCount = subjects.reduce((s, x) => s + x.notStarted.length, 0);
   const otherMistakes = c.mistakes.filter((m) => !packs.some((p) => p.topics.some((t) => t.id === m.topicId)));
 
@@ -293,22 +302,27 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
       <details className="card fold focus">
         <summary>
           <h3>🎯 כדאי להתמקד</h3>
-          <span className="fold-count">{weakCount ? `${weakCount} נושאים` : 'אין כרגע'}</span>
+          <span className="fold-count">{weakCount ? `${weakCount} ${weakCount === 1 ? 'נושא או חלק' : 'נושאים וחלקים'}` : 'אין כרגע'}</span>
         </summary>
         {weakCount === 0 && <p className="muted">אין נושא שתורגל ועדיין קשה. נושאים שעוד לא תורגלו מופיעים ב„עוד לא בוצע”.</p>}
         {subjects
-          .filter((s) => s.weak.length)
+          .filter((s) => s.weak.length || s.weakSubs.length)
           .map((s) => (
             <details key={s.p.id} className="fold inner">
               <summary>
                 <b>
                   {s.p.emoji} {s.p.title}
                 </b>
-                <span className="fold-count">{s.weak.length}</span>
+                <span className="fold-count">{s.weak.length + s.weakSubs.length}</span>
               </summary>
               {s.weak.map(({ t, tp }) => (
                 <p key={t.id}>
                   {t.emoji} <b>{t.title}</b> – רק {Math.round(rate(tp) * 100)}% נכון בניסיון ראשון
+                </p>
+              ))}
+              {s.weakSubs.map(({ t, st, tp }) => (
+                <p key={`${t.id}/${st.id}`}>
+                  {t.emoji} {t.title} ‹ <b>{st.title}</b> – רק {Math.round(rate(tp) * 100)}% נכון בניסיון ראשון ({tp.attempts} שאלות)
                 </p>
               ))}
             </details>
@@ -368,7 +382,9 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
               <span>תרגול אחרון</span>
             </div>
           </div>
-          {s.weak.length > 0 && <p className="subject-focus">🎯 כדאי להתמקד: {s.weak.map(({ t }) => t.title).join(' · ')}</p>}
+          {s.weak.length + s.weakSubs.length > 0 && (
+            <p className="subject-focus">🎯 כדאי להתמקד: {[...s.weak.map(({ t }) => t.title), ...s.weakSubs.map(({ st }) => st.title)].join(' · ')}</p>
+          )}
           {s.p.units.map((u) => (
             <div key={u.id} className="subject-unit">
               <h4 style={{ color: u.color }}>{u.title}</h4>
@@ -387,9 +403,10 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
                   {s.items
                     .filter((x) => x.t.unit === u.id)
                     .map(({ t, tp }) => {
-                      const pct = tp.attempts ? Math.round(((tp.firstTry + tp.secondTry * 0.5) / tp.attempts) * 100) : null;
+                      const pct = tp.attempts ? pctOf(tp) : null;
                       return (
-                        <tr key={t.id} className={pct !== null && pct < 60 && tp.attempts >= 6 ? 'weak' : ''}>
+                        <Fragment key={t.id}>
+                        <tr className={pct !== null && pct < 60 && tp.attempts >= 6 ? 'weak' : ''}>
                           <td>
                             {t.emoji} {t.title}
                           </td>
@@ -401,6 +418,22 @@ function ChildReport({ c, grade, allPacks }: { c: ChildProgress; grade?: number;
                           <td>{pct === null ? '—' : `${pct}%`}</td>
                           <td>{fmtDate(tp.lastAt)}</td>
                         </tr>
+                        {tp.attempts > 0 &&
+                          (t.subtopics ?? []).map((st) => {
+                            const sp = subOf(t, st.id);
+                            const known = sp.attempts >= SUB_MIN;
+                            return (
+                              <tr key={st.id} className={`sub ${known && pctOf(sp) < 60 ? 'weak' : ''}`}>
+                                <td>‹ {st.title}</td>
+                                <td />
+                                <td />
+                                <td>{sp.attempts}</td>
+                                <td className={known ? '' : 'muted small-text'}>{known ? `${pctOf(sp)}%` : sp.attempts ? 'עוד לא ברור' : '—'}</td>
+                                <td>{fmtDate(sp.lastAt)}</td>
+                              </tr>
+                            );
+                          })}
+                        </Fragment>
                       );
                     })}
                 </tbody>
