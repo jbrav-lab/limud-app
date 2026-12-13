@@ -193,6 +193,9 @@ h3 { font-size: 1.05rem; margin: 0 0 10px; }
 .choice:active:not(:disabled) { transform: translateY(2px); }
 .choice.is-correct { background: var(--good-soft); border-color: var(--good); opacity: 1; }
 .choice.is-wrong { background: var(--bad-soft); border-color: var(--bad); opacity: 1; }
+/* not by colour alone: a tick on the right answer, a cross on the wrong pick */
+.choice.is-correct:not(.has-mark)::after { content: ' ✓'; }
+.choice.is-wrong:not(.has-mark)::after { content: ' ✗'; }
 
 .hint { background: var(--tip); border-radius: var(--radius-sm); padding: 10px 12px; margin: 12px 0 0; }
 /* Family sync (src/screens/FamilySync.tsx). */
@@ -210,7 +213,6 @@ h3 { font-size: 1.05rem; margin: 0 0 10px; }
 .note { color: var(--warn); font-weight: 600; text-align: center; margin: 8px 0 0; }
 .feedback { text-align: center; font-weight: 700; font-size: 1.2rem; margin: 12px 0 0; }
 .feedback.correct { color: var(--good); }
-.feedback.retry { color: var(--warn); }
 .feedback.revealed { color: var(--bad); }
 .earned { color: var(--star); }
 .solution { background: var(--tint); border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 10px; }

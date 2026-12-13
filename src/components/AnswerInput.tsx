@@ -178,7 +178,7 @@ export function AnswerInput({ answer, value, onChange, onSubmit, disabled, revea
         {answer.options.map((o, i) => (
           <button
             key={i}
-            className={`choice ${showSelection && value.index === i ? 'is-selected' : ''} ${reveal?.correctIndex === i ? 'is-correct' : ''} ${reveal && reveal.correctIndex !== i && reveal.picked === i ? 'is-wrong' : ''}`}
+            className={`choice ${/[✓✔✗✘]/.test(o) ? 'has-mark' : ''} ${showSelection && value.index === i ? 'is-selected' : ''} ${reveal?.correctIndex === i ? 'is-correct' : ''} ${reveal && reveal.correctIndex !== i && reveal.picked === i ? 'is-wrong' : ''}`}
             disabled={disabled}
             onClick={() => {
               onChange({ kind: 'choice', index: i });

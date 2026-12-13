@@ -12,7 +12,8 @@ import { Stars } from './Home';
 
 export const SESSION_LEN = 10;
 
-type Phase = 'answering' | 'retry' | 'correct' | 'revealed';
+/** One answer per question: the first answer is the one that counts (a spot check, not a guessing game). */
+type Phase = 'answering' | 'correct' | 'revealed';
 
 interface Current {
   topicId: string;
@@ -21,7 +22,6 @@ interface Current {
 }
 
 const PRAISE = ['מעולה! 🎉', 'כל הכבוד! 👏', 'נכון מאוד! ✨', 'יופי! 💪', 'אליפות! 🏆', 'מדויק! 🎯', 'וואו! 🤩'];
-const RETRY = ['כמעט! נסו שוב 🙂', 'לא בדיוק... עוד ניסיון אחד 💪', 'חשבו שוב – אתם יכולים!'];
 
 const masterySnapshot = (pid: string, topicIds: string[]) =>
   Object.fromEntries(topicIds.map((id) => [id, mastery(topicProgress(getData(), pid, id))])) as Record<string, number>;
@@ -92,14 +92,10 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
       setPhase('correct');
       setMessage(pick(PRAISE));
       play('correct');
-      record(phase === 'answering' && !hintUsed ? 'first' : 'second', u);
-    } else if (phase === 'answering') {
-      setPhase('retry');
-      setMessage(pick(RETRY));
-      play('wrong');
+      record(hintUsed ? 'second' : 'first', u);
     } else {
       setPhase('revealed');
-      setMessage('לא נורא! ככה פותרים:');
+      setMessage('לא הפעם. התשובה הנכונה מסומנת, וכך פותרים:');
       setShowSolution(true);
       play('wrong');
       record('wrong', u);
@@ -218,7 +214,7 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
 
         {note && <p className="note">{note}</p>}
 
-        {(phase === 'retry' || (hintUsed && !answered)) && cur.q.hint && (
+        {hintUsed && !answered && cur.q.hint && (
           <p className="hint">
             💡 <MathText text={cur.q.hint} />
           </p>
@@ -252,7 +248,7 @@ export function Practice({ pid, topicIds, title, onExit }: { pid: string; topicI
       <div className="actions">
         {!answered && a.kind !== 'choice' && a.kind !== 'compare' && (
           <button className="btn primary wide" disabled={!isComplete(user)} onClick={() => submit()}>
-            {phase === 'retry' ? 'בדיקה שוב' : 'בדיקה ✓'}
+            בדיקה ✓
           </button>
         )}
         {!answered && phase === 'answering' && !hintUsed && cur.q.hint && (
