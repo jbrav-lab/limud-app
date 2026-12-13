@@ -37,7 +37,13 @@ export function allocatePoints(weights: number[]): number[] {
  * Build a test: topics take turns (in a shuffled order) so they are spread evenly,
  * no two questions repeat, and harder questions are worth more points.
  */
-export function buildExam(topics: Topic[], difficulty: Difficulty, count: number, levelFor: (topicId: string) => Level): ExamQuestion[] {
+export function buildExam(
+  topics: Topic[],
+  difficulty: Difficulty,
+  count: number,
+  levelFor: (topicId: string) => Level,
+  subsFor: (topicId: string) => readonly string[] | undefined = () => undefined,
+): ExamQuestion[] {
   const n = Math.max(MIN_QUESTIONS, Math.min(MAX_QUESTIONS, Math.round(count)));
   const fixed: Record<Difficulty, Level | null> = { easy: 1, medium: 2, hard: 3, adaptive: null };
   const seen = new Set<string>();
@@ -47,18 +53,38 @@ export function buildExam(topics: Topic[], difficulty: Difficulty, count: number
     if (i > 0 && i % order.length === 0) order = shuffle(topics);
     const topic = order[i % order.length];
     const level = fixed[difficulty] ?? levelFor(topic.id);
-    // A topic keeps its turn until it produces a question not already in the test.
-    for (let tries = 0; tries < 30; tries++) {
-      const q = topic.generate(level);
-      const key = q.prompt + '|' + (q.expression ?? '') + '|' + JSON.stringify(q.visual ?? '');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ topicId: topic.id, level, q });
-      break;
-    }
+    // A topic keeps its turn until it produces a question not already in the test. When its level has
+    // run out (a small sub-topic, a fixed difficulty), the nearest level fills in, so the test keeps its length.
+    const levels = ([level, level - 1, level + 1, level - 2, level + 2] as number[]).filter((l): l is Level => l >= 1 && l <= 3);
+    turn: for (const lv of levels)
+      for (let tries = 0; tries < 30; tries++) {
+        const q = topic.generate(lv, subsFor(topic.id));
+        const key = questionKey(q);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ topicId: topic.id, level: lv, q });
+        break turn;
+      }
   }
   const points = allocatePoints(out.map((x) => x.level));
   return shuffle(out.map((x, i) => ({ ...x, points: points[i] })));
+}
+
+const questionKey = (q: Question) => q.prompt + '|' + (q.expression ?? '') + '|' + JSON.stringify(q.visual ?? '');
+
+/**
+ * Swap one question of a test for another from the same topic, at the same level and worth the same
+ * points, that is not already in the test. Returns null when the topic has nothing new to offer.
+ */
+export function swapQuestion(exam: ExamQuestion[], index: number, topic: Topic, subs?: readonly string[]): ExamQuestion[] | null {
+  const old = exam[index];
+  const used = new Set(exam.map((e) => questionKey(e.q)));
+  for (let tries = 0; tries < 40; tries++) {
+    const q = topic.generate(old.level, subs);
+    if (used.has(questionKey(q))) continue;
+    return exam.map((e, i) => (i === index ? { ...old, q } : e));
+  }
+  return null;
 }
 
 /** The Israeli school verbal grade for a score out of 100. */

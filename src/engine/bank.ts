@@ -15,6 +15,8 @@ import { shuffle } from './math';
  */
 interface Base {
   l: Level;
+  /** Sub-topic id, for topics that declare `subtopics`. */
+  s?: string;
   why: RichText | RichText[];
   hint?: RichText;
 }
@@ -64,10 +66,15 @@ export function bankQuestion(item: BankItem): Question {
 /** Recently asked items per topic, so a bank rotates before repeating. */
 const recent = new Map<string, number[]>();
 
-export function bankGenerator(key: string, items: BankItem[]): (level: Level) => Question {
-  return (level: Level) => {
+export function bankGenerator(topicKey: string, all: BankItem[]): (level: Level, subs?: readonly string[]) => Question {
+  return (level: Level, subs?: readonly string[]) => {
+    // only the chosen sub-topics (if any), keeping each item's index in the whole bank
+    const every = all.map((it, i) => [it, i] as const);
+    const chosen = subs ? every.filter(([it]) => it.s !== undefined && subs.includes(it.s)) : every;
+    const indexed = chosen.length ? chosen : every;
+    const key = subs ? topicKey + '|' + [...subs].sort().join(',') : topicKey;
     // the requested level; if it has no items, the nearest level that does
-    const byDistance = [0, 1, 2].map((d) => items.map((it, i) => [it, i] as const).filter(([it]) => Math.abs(it.l - level) === d));
+    const byDistance = [0, 1, 2].map((d) => indexed.filter(([it]) => Math.abs(it.l - level) === d));
     const pool = byDistance.find((p) => p.length > 0) ?? [];
     const seen = recent.get(key) ?? [];
     const fresh = pool.filter(([, i]) => !seen.includes(i));
@@ -79,7 +86,15 @@ export function bankGenerator(key: string, items: BankItem[]): (level: Level) =>
 }
 
 /** Build a topic whose questions come from a bank. */
-export function bankTopic(t: { id: string; unit: string; title: string; emoji: string; lesson: LessonBlock[]; items: BankItem[] }): Topic {
+export function bankTopic(t: {
+  id: string;
+  unit: string;
+  title: string;
+  emoji: string;
+  lesson: LessonBlock[];
+  items: BankItem[];
+  subtopics?: { id: string; title: string }[];
+}): Topic {
   return {
     id: t.id,
     unit: t.unit,
@@ -88,5 +103,6 @@ export function bankTopic(t: { id: string; unit: string; title: string; emoji: s
     lesson: t.lesson,
     generate: bankGenerator(t.id, t.items),
     bank: t.items,
+    ...(t.subtopics ? { subtopics: t.subtopics } : {}),
   };
 }

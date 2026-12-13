@@ -66,9 +66,12 @@ export interface Topic {
   title: string;
   emoji: string;
   lesson: LessonBlock[];
-  generate: (level: Level) => Question;
+  /** `subs`: only questions from these sub-topics (bank topics with `subtopics`); omitted = all. */
+  generate: (level: Level, subs?: readonly string[]) => Question;
   /** For bank-based topics: the authored items (used by tests and future tools). */
-  bank?: readonly { l: Level }[];
+  bank?: readonly { l: Level; s?: string }[];
+  /** Parts of the topic a parent can pick on their own when building a test. Every bank item names one (`s`). */
+  subtopics?: readonly { id: string; title: string }[];
 }
 
 export interface Unit {

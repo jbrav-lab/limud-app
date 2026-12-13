@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { describeCorrect, describeUser } from '../components/AnswerInput';
 import { Expression, MathText } from '../components/MathText';
 import { Visual } from '../components/Visual';
-import { MAX_QUESTIONS, MIN_QUESTIONS, buildExam, verbalGrade, type Difficulty, type ExamQuestion } from '../engine/exam';
+import { MAX_QUESTIONS, MIN_QUESTIONS, buildExam, swapQuestion, verbalGrade, type Difficulty, type ExamQuestion } from '../engine/exam';
 import { givenAnswer, scoreFrozen, standIn } from '../engine/frozen';
 import type { Level } from '../engine/types';
 import { dirClass, packInfo, topicById } from '../curricula';
@@ -166,6 +166,9 @@ function CreateTest({
 }) {
   const [packId, setPackId] = useState(packs[0]?.id ?? '');
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  /** Sub-topics left out, per topic (topics with `subtopics`); everything else is in. */
+  const [offSubs, setOffSubs] = useState<Record<string, string[]>>({});
+  const [swapNote, setSwapNote] = useState<number | null>(null);
   const [mix, setMix] = useState<Mix>('balanced');
   const [count, setCount] = useState(15);
   const [exam, setExam] = useState<ExamQuestion[] | null>(null);
@@ -181,7 +184,25 @@ function CreateTest({
       return n;
     });
   const topics = pack.topics.filter((t) => picked.has(t.id));
-  const build = () => setExam(buildExam(topics, mix === 'balanced' ? 'adaptive' : mix, count, mix === 'balanced' ? balancedLevel : levelOf));
+  const subsFor = (topicId: string) => {
+    const t = pack.topics.find((x) => x.id === topicId);
+    const off = offSubs[topicId];
+    return t?.subtopics && off?.length ? t.subtopics.map((s) => s.id).filter((id) => !off.includes(id)) : undefined;
+  };
+  const toggleSub = (topicId: string, subId: string, on: boolean) =>
+    setOffSubs((o) => ({ ...o, [topicId]: on ? (o[topicId] ?? []).filter((x) => x !== subId) : [...(o[topicId] ?? []), subId] }));
+  // a topic with every sub-topic unchecked has nothing to ask
+  const emptyTopic = topics.find((t) => t.subtopics && (offSubs[t.id]?.length ?? 0) >= t.subtopics.length);
+  const build = () => {
+    setSwapNote(null);
+    setExam(buildExam(topics, mix === 'balanced' ? 'adaptive' : mix, count, mix === 'balanced' ? balancedLevel : levelOf, subsFor));
+  };
+  const swap = (i: number) => {
+    if (!exam) return;
+    const next = swapQuestion(exam, i, topicById(exam[i].topicId)!, subsFor(exam[i].topicId));
+    if (next) setExam(next);
+    setSwapNote(next ? null : i);
+  };
 
   if (exam) {
     const send = () => {
@@ -220,6 +241,10 @@ function CreateTest({
               <div className="mans">
                 תשובה: <span className="good"><MathText text={describeCorrect(e.q.answer)} /></span>
               </div>
+              <button className="link small swap-one" disabled={busy} onClick={() => swap(i)}>
+                🔀 להחליף את השאלה הזאת
+              </button>
+              {swapNote === i && <p className="muted small-text">אין עוד שאלות חדשות מהנושא הזה ברמה הזאת.</p>}
             </li>
           ))}
         </ol>
@@ -227,7 +252,7 @@ function CreateTest({
           {err && <p className="note">{err}</p>}
           {sendButton}
           <button className="btn ghost" disabled={busy} onClick={build}>
-            🔀 שאלות אחרות
+            🔀 כל השאלות מחדש
           </button>
           <button className="btn ghost" disabled={busy} onClick={() => setExam(null)}>
             חזרה להגדרות
@@ -284,12 +309,27 @@ function CreateTest({
             </legend>
             <div className="topic-checks">
               {ts.map((t) => (
-                <label key={t.id} className={`check topic-check ${picked.has(t.id) ? 'on' : ''}`}>
-                  <input type="checkbox" checked={picked.has(t.id)} onChange={(e) => toggle([t.id], e.target.checked)} />
-                  <span>
-                    {t.emoji} {t.title}
-                  </span>
-                </label>
+                <div key={t.id} className="topic-pick">
+                  <label className={`check topic-check ${picked.has(t.id) ? 'on' : ''}`}>
+                    <input type="checkbox" checked={picked.has(t.id)} onChange={(e) => toggle([t.id], e.target.checked)} />
+                    <span>
+                      {t.emoji} {t.title}
+                    </span>
+                  </label>
+                  {picked.has(t.id) && t.subtopics && (
+                    <div className="sub-checks" role="group" aria-label={`חלקים של ${t.title}`}>
+                      {t.subtopics.map((s) => {
+                        const on = !(offSubs[t.id] ?? []).includes(s.id);
+                        return (
+                          <label key={s.id} className={`check sub-check ${on ? 'on' : ''}`}>
+                            <input type="checkbox" checked={on} onChange={(e) => toggleSub(t.id, s.id, e.target.checked)} />
+                            <span>{s.title}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           </fieldset>
@@ -311,8 +351,8 @@ function CreateTest({
       </h4>
       <input className="range" type="range" min={MIN_QUESTIONS} max={MAX_QUESTIONS} value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="מספר שאלות" />
 
-      <button className="btn primary wide" disabled={!topics.length} onClick={build}>
-        {topics.length ? `תצוגה מקדימה (${count} שאלות) ▶` : 'בחרו לפחות נושא אחד'}
+      <button className="btn primary wide" disabled={!topics.length || !!emptyTopic} onClick={build}>
+        {!topics.length ? 'בחרו לפחות נושא אחד' : emptyTopic ? `בחרו לפחות חלק אחד ב"${emptyTopic.title}"` : `תצוגה מקדימה (${count} שאלות) ▶`}
       </button>
     </div>
   );

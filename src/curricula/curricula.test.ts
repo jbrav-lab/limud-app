@@ -111,6 +111,22 @@ describe('question banks', () => {
   }
 });
 
+describe('sub-topics', () => {
+  for (const topic of TOPICS.filter((t) => t.subtopics)) {
+    it(`${topic.id}: every question names a sub-topic, each sub-topic has enough questions and asks only its own`, () => {
+      const ids = topic.subtopics!.map((s) => s.id);
+      expect(new Set(ids).size, 'duplicate sub-topic ids').toBe(ids.length);
+      for (const it of topic.bank!) expect(ids, `${topic.id}: item without a valid sub-topic`).toContain(it.s);
+      for (const sub of ids) {
+        const own = topic.bank!.filter((it) => it.s === sub);
+        expect(own.length, `${topic.id}/${sub}: at least 6 questions`).toBeGreaterThanOrEqual(6);
+        const prompts = new Set(own.map((it) => ('q' in it ? it.q : `נכון או לא נכון?\n**${(it as unknown as { tf: string }).tf}**`) as string));
+        for (const l of [1, 2, 3] as Level[]) for (let i = 0; i < 20; i++) expect(prompts, `${topic.id}/${sub}`).toContain(topic.generate(l, [sub]).prompt);
+      }
+    });
+  }
+});
+
 describe('topic generators', () => {
   for (const topic of TOPICS) {
     for (const level of [1, 2, 3] as Level[]) {

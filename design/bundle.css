@@ -295,6 +295,11 @@ h3 { font-size: 1.05rem; margin: 0 0 10px; }
 .topic-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
 .topic-check { background: var(--tint); border: 2px solid transparent; border-radius: var(--radius-sm); padding: 8px 10px; font-size: 0.95rem; }
 .topic-check.on { border-color: var(--accent); background: var(--accent-soft); }
+.topic-pick { display: flex; flex-direction: column; gap: 4px; }
+.sub-checks { display: flex; flex-direction: column; gap: 4px; padding-inline-start: 18px; border-inline-start: 2px solid var(--accent); margin-inline-start: 10px; }
+.sub-check { font-size: 0.88rem; padding: 4px 8px; border-radius: var(--radius-sm); }
+.sub-check.on { background: var(--accent-soft); }
+.swap-one { margin-top: 6px; }
 .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .seg-btn { display: flex; flex-direction: column; gap: 2px; align-items: center; background: var(--tint); border: 2px solid transparent; border-radius: var(--radius-md); padding: 10px 6px; }
 .seg-btn small { color: var(--muted); font-size: 0.78rem; }
