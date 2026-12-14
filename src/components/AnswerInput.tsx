@@ -196,7 +196,10 @@ export function AnswerInput({ answer, value, onChange, onSubmit, disabled, revea
     const want = new Set(answer.correct);
     return (
       <div className="multi-wrap">
-        <p className="input-help">אפשר לבחור יותר מתשובה אחת</p>
+        {/* every multi question has more than one right answer (curricula.test.ts checks this), so say so plainly */}
+        <p className="multi-banner">
+          <span aria-hidden>☑☑</span> יש כאן כמה תשובות נכונות. סמנו את כולן.
+        </p>
         <div className={`choices ${answer.options.some((o) => o.length > 18) ? 'stacked' : ''}`}>
           {answer.options.map((o, i) => {
             const on = value.picked.includes(i);
@@ -217,6 +220,11 @@ export function AnswerInput({ answer, value, onChange, onSubmit, disabled, revea
             );
           })}
         </div>
+        {!reveal && (
+          <p className="input-help" aria-live="polite">
+            {value.picked.length === 0 ? 'עוד לא סימנתם' : value.picked.length === 1 ? 'סימנתם תשובה אחת. יש עוד נכונות.' : `סימנתם ${value.picked.length}`}
+          </p>
+        )}
       </div>
     );
   }

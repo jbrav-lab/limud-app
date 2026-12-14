@@ -57,7 +57,8 @@ function assertWellFormed(q: Question, where: string) {
       break;
     case 'multi':
       expect(new Set(a.options).size, `${where} duplicate options`).toBe(a.options.length);
-      expect(a.correct.length, `${where} needs at least one correct option`).toBeGreaterThan(0);
+      // the screen tells the child there are several right answers, so there must be at least 2
+      expect(a.correct.length, `${where} needs at least two correct options`).toBeGreaterThan(1);
       expect(a.correct.length, `${where} needs at least one wrong option`).toBeLessThan(a.options.length);
       expect(a.correct.every((i) => i >= 0 && i < a.options.length), where).toBe(true);
       expect(checkAnswer(a, { kind: 'multi', picked: [...a.correct] }).correct, `${where} self-check`).toBe(true);

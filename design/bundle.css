@@ -380,6 +380,7 @@ h3 { font-size: 1.05rem; margin: 0 0 10px; }
 
 /* ---------- multi / order / match answers ---------- */
 .input-help { text-align: center; color: var(--muted); font-size: 0.85rem; margin: 10px 0 0; }
+.multi-banner { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--tint); border: 2px solid var(--ink); color: var(--ink); font-weight: 700; text-align: center; }
 .check-choice { display: flex; align-items: center; gap: 8px; text-align: start; }
 .check-choice .tick { font-size: 1.25rem; line-height: 1; }
 .order-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
