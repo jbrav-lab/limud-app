@@ -271,8 +271,9 @@ function timeQ(level: Level): Question {
     };
   }
   return {
-    prompt: `השיעור התחיל בשעה [[${hhmm(start)}]] ונמשך [[${len}]] דקות. מתי הוא נגמר?`,
-    answer: choice(`[[${hhmm(end)}]]`, [`[[${hhmm(end + 10)}]]`, `[[${hhmm(end - 10)}]]`, `[[${hhmm(start + len + 60)}]]`]),
+    prompt: `השיעור התחיל בשעה [[${hhmm(start)}]] ונמשך [[${len}]] דקות. מתי הוא נגמר? (כתבו כמו [[10:05]])`,
+    // typed: "9:40", "09:40" and "9.40" are all accepted
+    answer: { kind: 'text', accept: [hhmm(end), hhmm(end).padStart(5, '0')].flatMap((t) => [t, t.replace(':', '.'), t.replace(':', ' : ')]).filter((x, i, a) => a.indexOf(x) === i) },
     hint: `[[${len}]] דקות הן ${Math.floor(len / 60) ? `שעה ו־${len % 60} דקות` : `${len} דקות`}.`,
     solution: [`[[${hhmm(start)}]] ועוד ${len} דקות ← [[${hhmm(end)}]]`],
     wordProblem: true,

@@ -7,6 +7,7 @@ Hebrew (RTL) learning app suite for the user's kids (grades 2 and 5; grades 4 an
 - **Add a subject:** create the pack folder + `pack.ts`, add it to `PACKS` and `LOADERS`, and add a curriculum mapping doc in `docs/`. `src/curricula/curricula.test.ts` checks every pack automatically.
 - Profiles have a `grade`. A grade with one subject goes straight into it; otherwise the child sees the subject screen (`src/screens/Subjects.tsx`). Screens that need topics render inside `<WithPacks>`.
 - Stored data is version 3. `migrate()` in `src/engine/store.ts` upgrades version-1 data (un-namespaced math ids) and version-2 data in place, and keeps untouched copies under `limud-app-backup-before-v2` / `limud-app-backup-before-v3`. Version 3: UUID profile ids (old ids are remapped, including the session `pid`), ids on exams and mistakes, `updatedAt`, a local `deviceId`, and stars/sessions/daily counts per device in `byDevice`. Screens read totals and the streak through `childProgress()`, which sums devices; never store totals. Merging devices: `src/engine/merge.ts`. Never change the storage key `limud-app-v1`. Any future data change needs a new version, a migration step, a test in `src/engine/store.test.ts`, and a fixture `src/engine/fixtures/data-v<N>.json` (`upgrade.test.ts` fails without it). Bump `DATA_VERSION` in `store.ts`: older app copies then refuse to write newer data. The upgrade must stay safe to run on any mix of old and new shapes.
+- **Parts (sub-topics):** bank topics tag items with `s`; generated (math) topics are built with `partsTopic` (`src/engine/parts.ts`): each part lists its question makers per level and has a short lesson. Parts drive part-only practice, test-builder checkboxes, results and reports by part. Grade-5 math maps every curriculum item to a part in `docs/curriculum-grade5.md`.
 - Suite plan and next steps: `docs/roadmap.md`.
 
 ## Deploy
@@ -22,6 +23,7 @@ Hebrew (RTL) learning app suite for the user's kids (grades 2 and 5; grades 4 an
 - Write standard Hebrew (full spelling), use the plural imperative (בחרו, סדרו, התאימו), and check facts against the curriculum doc for that pack.
 
 ## Content rules
+- **Math answers are typed, not picked** (owner, 2026-12-19: multiple choice let the child guess instead of working it out). A computed result is a typed answer; "which is the biggest" is an ordering (`ordered()` in `src/engine/math.ts`); "which ones…" is mark-all with 2+ right (`markAll()`); yes/no asks for the evidence (a remainder, a divisor). Multiple choice only for names and vocabulary (angle types, shape names).
 - **Word problems (story questions): every fraction appears in Hebrew words AND as a number**, e.g. "מאיה נתנה חצי (1/2) מן התפוחים שלה". Use `frBoth(n, d)` (or `frBoth(n, d, true)` for mixed numbers) from `src/engine/math.ts`. Whole numbers stay as digits. Word-problem prompts are marked with `wordProblem: true` on the question, and `topics.test.ts` checks the rule.
 
 ## Security and privacy

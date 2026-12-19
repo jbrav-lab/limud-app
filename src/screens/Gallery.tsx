@@ -9,6 +9,8 @@ const SAMPLES: V[] = [
   { type: 'angle', degrees: 35, showArc: true },
   { type: 'angle', degrees: 180, showArc: true },
   { type: 'barChart', labels: ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳'], values: [3, 8, 5, 10, 4], title: 'ספרים שהושאלו', showValues: true },
+  { type: 'barChart', labels: ['כדורגל', 'שחייה', 'ריצה', 'טניס'], values: [9, 4, 6, 3], series2: [5, 7, 6, 2], legend: ['ה׳1', 'ה׳2'], title: 'ענף ספורט אהוב' },
+  { type: 'table', head: ['פרי', 'מספר תלמידים'], rows: [['תפוח', 8], ['בננה', 5], ['ענבים', 7]] },
   { type: 'quad', kind: 'square' },
   { type: 'quad', kind: 'rhombus' },
   { type: 'quad', kind: 'trapezoid' },

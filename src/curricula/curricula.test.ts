@@ -125,6 +125,23 @@ describe('sub-topics', () => {
       expect([0, topic.subtopics!.length], 'some parts have a short lesson and some don’t').toContain(withLesson.length);
       for (const s of withLesson) expect(s.lesson!.length, `${s.id}: empty lesson`).toBeGreaterThan(0);
     });
+    if (!topic.bank) {
+      // generated topics (partsTopic): every question names a part, and a part-only round stays in that part
+      it(`${topic.id}: every generated question names its part, and each part asks only its own`, () => {
+        const ids = topic.subtopics!.map((s) => s.id);
+        expect(new Set(ids).size, 'duplicate sub-topic ids').toBe(ids.length);
+        for (const l of [1, 2, 3] as Level[]) {
+          for (let i = 0; i < 60; i++) expect(ids, `${topic.id} L${l}`).toContain(topic.generate(l).sub);
+          for (const sub of ids)
+            for (let i = 0; i < 30; i++) {
+              const q = topic.generate(l, [sub]);
+              expect(q.sub, `${topic.id}/${sub} L${l}`).toBe(sub);
+              assertWellFormed(q, `${topic.id}/${sub} L${l}`);
+            }
+        }
+      });
+      continue;
+    }
     it(`${topic.id}: every question names a sub-topic, each sub-topic has enough questions and asks only its own`, () => {
       const ids = topic.subtopics!.map((s) => s.id);
       expect(new Set(ids).size, 'duplicate sub-topic ids').toBe(ids.length);

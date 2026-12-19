@@ -51,6 +51,22 @@ export const decimalsOf = (x: number) => {
   return i < 0 ? 0 : s.length - i - 1;
 };
 
+/**
+ * Ordering answer: `items` in the correct order; the child starts from a shuffled order (never already solved).
+ * Used instead of "which is the biggest?", which can be answered by a lucky guess.
+ */
+export function ordered(items: string[]) {
+  let start = shuffle([...items.keys()]);
+  while (start.every((v, i) => v === i)) start = shuffle(start);
+  return { kind: 'order' as const, items, start };
+}
+
+/** "Mark all that apply" answer (at least 2 right, at least 1 wrong): far harder to guess than one of four. */
+export function markAll(right: string[], wrong: string[]) {
+  const options = shuffle([...new Set([...right, ...wrong])]);
+  return { kind: 'multi' as const, options, correct: right.map((r) => options.indexOf(r)) };
+}
+
 /** Build a multiple-choice answer from a correct option and distractors (deduplicated, shuffled). */
 export function choice(correct: string, distractors: string[], max = 4) {
   const uniq = [...new Set(distractors.filter((d) => d !== correct))].slice(0, max - 1);

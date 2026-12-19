@@ -6,7 +6,7 @@ https://meyda.education.gov.il/files/Tochniyot_Limudim/Math/Yesodi/kita5.pdf
 לפי חוזר המפמ"ר לתשפ"ז, כיתות ד'–ו' ממשיכות ללמוד לפי תכנית 2006 (התכנית החדשה הוטמעה בינתיים רק בכיתות א'–ג').
 כשהילדים יעלו כיתה – לבדוק אם התכנית החדשה כבר הגיעה לשכבה שלהם.
 
-## מיפוי נושאים ← נושאי האפליקציה (`src/topics`)
+## מיפוי נושאים ← נושאי האפליקציה (`src/curricula/g5/math`)
 
 | פרק בתכנית | שעות | נושא באפליקציה (id) |
 |---|---|---|
@@ -23,12 +23,91 @@ https://meyda.education.gov.il/files/Tochniyot_Limudim/Math/Yesodi/kita5.pdf
 | ב2. חילוק במספר דו-ספרתי | 4 | `long-division` |
 | ב3. אומדן תוצאות | 5 | `estimation` |
 | ב4. שאלות רב-שלביות | 6 | `word-problems` |
-| ג. חקר נתונים, דיאגרמת עמודות, ממוצע ותכונותיו | 10 | `average` |
+| ג. חקר נתונים, דיאגרמת עמודות, ממוצע ותכונותיו | 10 | `average`, `data-reading` |
 | ד1. זוויות: סוגים, אומדן, מעלות; שושנת הרוחות | 6 | `angles` |
 | ד2. מרובעים: תכונות, מיון, קשרי הכלה | 8 | `quadrilaterals` |
 | ד3. ריצוף במצולעים משוכללים | 6 | `quadrilaterals` (שאלות ריצוף) |
 | ד4. גבהים במשולשים ובמקביליות; סוגי משולשים | 4 | `triangles-heights` |
-| ה. שטחים והיקפים: מלבן, מקבילית, משולש; יחידות שטח | 9 | `area-perimeter` |
+| ה. שטחים והיקפים: מלבן, מקבילית, משולש; יחידות אורך ושטח; שטח פנים של תיבה | 9 | `area-perimeter` |
+
+## מיפוי מפורט: כל סעיף בתכנית ← נושא / חלק באפליקציה (עודכן 2026-12-19)
+
+מקור: `docs/sources/g5-math-curriculum-2006.pdf` (עמ' 97–116). ✓ = יש שאלות; ◐ = רק בשיעור או רק חלק; ✗ = חסר.
+כל נושא בחשבון מחולק ל**חלקים** (`partsTopic` ב-`src/engine/parts.ts`), ולכל חלק שיעור קצר. בטבלה: `נושא / חלק`.
+
+### א. שברים פשוטים ועשרוניים
+| סעיף בתכנית | מצב | איפה |
+|---|---|---|
+| שבר כחלק משלם וכחלק מכמות | ✓ | `fraction-meaning / part-of-whole` |
+| שבר כנקודה על ישר המספרים | ✓ | `fraction-meaning / line-division` |
+| שבר כמנת חילוק | ✓ | `fraction-meaning / line-division` |
+| מעבר בין שבר גדול מ־1 ומספר מעורב; בין אילו שלמים | ✓ | `fraction-meaning / mixed` |
+| הרחבה וצמצום; שילוב במספר מעורב | ✓ | `fraction-equivalent / expand`, `reduce`, `same-value` (צמצום במספר מעורב) |
+| מכנה משותף לשניים ולשלושה שברים | ✓ | `fraction-addsub / diff-den` (גם שלושה שברים), `fraction-compare / common-den` |
+| השוואה: מכנים שווים, מונים שווים, מכנה משותף | ✓ | `fraction-compare / same-parts`, `common-den` |
+| השוואה בעזרת חצי ו־1 ("קרוב יותר ל־1") | ✓ | `fraction-compare / benchmarks` |
+| שבר בין שני שברים | ✓ | `fraction-compare / benchmarks` |
+| חיבור וחיסור שברים ומספרים מעורבים | ✓ | `fraction-addsub / same-den`, `diff-den`, `mixed` |
+| שאלות מילוליות בחיבור וחיסור שברים | ✓ | `fraction-word / part-of-amount`, `add-parts`, `mixed-measure` |
+| עשיריות, מאיות, אלפיות; ערך ספרה; כתיבה במילים | ✓ | `decimal-meaning / place-value` |
+| `0.73 = 0.730`; מעבר מעשרוני לשבר פשוט | ✓ | `decimal-meaning / decimal-fraction` |
+| אחוזים פשוטים 50%, 25%, 10% | ✓ | `decimal-meaning / percent` |
+| חיבור וחיסור עשרוניים בעל פה ובמאונך (חיסור מ־0, ממקום ריק) | ✓ | `decimal-addsub / vertical` |
+| בדיקת חיסור בחיבור | ✓ | `decimal-addsub / check-missing` |
+| עיגול עשרוניים | ✓ | `decimal-compare / round` |
+| אומדן של סכום והפרש | ✓ | `decimal-addsub / estimate` |
+| השוואה וסידור עשרוניים; מספר ביניהם | ✓ | `decimal-compare / compare` |
+| "מי קרוב יותר ל־0, ל־½, ל־1" | ✓ | `decimal-compare / closest` |
+| שבר פשוט לעשרוני (מכנה 10/100/1000, הרחבה) | ✓ | `fraction-to-decimal / dec-den`, `expand-den`, `compare-mixed` |
+| פעילויות נוספות: סדרות, ספרות חסרות, מיקום הנקודה העשרונית | ✓ | `decimal-addsub / sequences`, `decimal-meaning / point-place` |
+
+### ב. פעולות במספרים טבעיים
+| סעיף בתכנית | מצב | איפה |
+|---|---|---|
+| חיבור וחיסור במאונך במספרים גדולים, גם יותר משני מחוברים | ✓ | `multiplication / column-addsub` (הנושא נקרא עכשיו "חיבור, חיסור וכפל במספרים גדולים") |
+| כפל, כולל דו־ספרתי ותלת־ספרתי | ✓ | `multiplication / round-mult`, `long-mult` |
+| סדר פעולות וסוגריים | ✓ | `order-of-operations / mult-first`, `parens`, `which` |
+| תובנה מספרית: השוואה בלי לחשב, `27 × 36 = 972` ← `27 × 37` | ✓ | `multiplication / insight`, `estimation / estimate-result` |
+| חילוק במספר דו־ספרתי, עם שארית | ✓ | `long-division / divide`, `remainder` |
+| השפעת שינוי המחלק או המחולק על התוצאה ("פי כמה?") | ✓ | `long-division / change` |
+| אומדן תוצאות; עיגול | ✓ | `estimation / rounding`, `estimate-result` |
+| אומדן כמויות ותחושה למספרים גדולים | ✓ | `estimation / quantities` |
+| שאלות רב־שלביות | ✓ | `word-problems / multi-step` |
+| תכנית פתרון בלי מספרים | ✓ | `word-problems / plan` (סידור שלבי הפתרון) |
+| שאלות כוללות עם שברים ועשרוניים | ✓ | `word-problems / with-fractions` (שבר מכמות, "מהשאר", שקלים ואגורות) |
+| פעילויות נוספות (סדרות, חזקות, ספרות רומיות – למתקדמים) | ✗ | רשות; לא נוסף (סדרות עשרוניות יש ב-`decimal-addsub / sequences`) |
+
+### ג. חקר נתונים וממוצע
+| סעיף בתכנית | מצב | איפה |
+|---|---|---|
+| קריאה והבנה של דיאגרמות ושל טבלאות | ✓ | `data-reading / bar-chart`, `table` |
+| דיאגרמת עמודות כפולה; השוואה בין שתי קבוצות | ✓ | `data-reading / double-bar`, `average-meaning` (השוואת ממוצעים) |
+| שכיחות יחסית בטבלה | ✓ | `data-reading / table` |
+| חישוב ממוצע, גם מדיאגרמה | ✓ | `average / compute` |
+| תכונות הממוצע; השפעת איבר נוסף; ממוצע לא שלם | ✓ | `average / properties`, `sum-missing`, `compute` |
+| מתי ממוצע מייצג ומתי לא | ✓ | `data-reading / average-meaning` |
+| אומדן ממוצע | ✓ | `data-reading / average-meaning` |
+| חציון (בכיתה מתקדמת) | ✗ | רשות; לא נוסף |
+
+### ד. מצולעים, ה. שטחים
+| סעיף בתכנית | מצב | איפה |
+|---|---|---|
+| זוויות: סוגים, סידור לפי גודל, אומדן (90°, 45°, 30°, 60°) | ✓ | `angles / types`, `estimate` |
+| שושנת הרוחות; מסלולי המראה | ✓ | `angles / compass` |
+| חזרה: אלכסונים, ישרים מקבילים ומאונכים, צלעות סמוכות ונגדיות | ✓ | `quadrilaterals / basics` |
+| מרובעים: תכונות, מיון, קשרי הכלה | ✓ | `quadrilaterals / family` |
+| סימטריות במרובעים; תכונות האלכסונים | ✓ | `quadrilaterals / symmetry` |
+| ריצוף במצולעים משוכללים חופפים; מהו מצולע משוכלל | ✓ | `quadrilaterals / tiling` |
+| גבהים במשולש ובמקבילית; 3 גבהים; גובה מחוץ למשולש קהה זווית | ✓ | `triangles-heights / heights` |
+| סוגי משולשים לפי צלעות ולפי זוויות | ✓ | `triangles-heights / types` |
+| הבחנה בין אורך לשטח; צורות שונות עם אותו שטח | ✓ | `area-perimeter / length-vs-area` |
+| יחידות שטח: סמ"ר, מ"ר, דצמ"ר, ממ"ר, דונם | ✓ | `area-perimeter / units` |
+| יחידות אורך: מ"מ, ס"מ, מ', ק"מ | ✓ | `area-perimeter / units` |
+| שטח מלבן, מקבילית, משולש (גם קהה זווית) | ✓ | `area-perimeter / rect`, `para-tri` |
+| שינוי השטח כשמשנים צלע של מלבן | ✓ | `area-perimeter / length-vs-area` |
+| שטח לפי כל צלע והגובה אליה | ✓ | `triangles-heights / height-area` |
+| שטח והיקף של צורות מורכבות | ✓ | `area-perimeter / composite` |
+| שטח פנים של תיבה | ✓ | `area-perimeter / box` |
 
 ## "שליטה ויכולת ביצוע" – מה התלמיד צריך לשלוט בו בסוף כיתה ה'
 - סידור והשוואת שברים (כולל גדולים מ-1 ומספרים מעורבים), הרחבה וצמצום, חיבור וחיסור, שאלות מילוליות.

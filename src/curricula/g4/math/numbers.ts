@@ -1,5 +1,5 @@
 import type { Level, Question, Topic } from '../../../engine/types';
-import { choice, chance, cmp, fmt, fr, frBoth, person, pick, randInt } from '../../../engine/math';
+import { choice, chance, cmp, fmt, fr, frBoth, markAll, person, pick, randInt } from '../../../engine/math';
 
 /* =====================================================================
    Unit: fractions (פרק א – השבר הפשוט)
@@ -447,25 +447,37 @@ function primesQ(level: Level): Question {
     const n = randInt(2, 50);
     const p = isPrime(n);
     const divs = Array.from({ length: n }, (_, i) => i + 1).filter((k) => n % k === 0);
+    const smallest = divs.find((k) => k > 1)!;
     return {
-      prompt: `האם [[${n}]] הוא מספר ראשוני או פריק?`,
-      answer: { kind: 'choice', options: ['ראשוני', 'פריק'], correct: p ? 0 : 1 },
-      hint: 'מספר ראשוני מתחלק רק ב־1 ובעצמו.',
-      solution: [`המחלקים של ${n}: [[${divs.join(', ')}]]`, p ? 'יש לו רק שני מחלקים ← ראשוני.' : 'יש לו יותר משני מחלקים ← פריק.'],
+      prompt: `מהו המחלק הקטן ביותר של [[${n}]] שגדול מ־1? (אם [[${n}]] ראשוני, כתבו את [[${n}]] עצמו.)`,
+      answer: { kind: 'number', value: smallest },
+      hint: 'נסו לחלק ב־2, אחר כך ב־3, ב־5... המחלק הראשון שעובד בלי שארית הוא התשובה. מספר ראשוני מתחלק רק ב־1 ובעצמו.',
+      solution: [`המחלקים של ${n}: [[${divs.join(', ')}]]`, `המחלק הקטן ביותר שגדול מ־1: [[${smallest}]].`, p ? 'יש לו רק שני מחלקים ← ראשוני.' : 'יש לו יותר משני מחלקים ← פריק.'],
     };
   }
   if (level === 2) {
     const k = pick([3, 6, 9]);
+    if (k === 6) {
+      // mark all that divide by 6: two that do, two that don't (one even but not by 3, one by 3 but odd)
+      const yes6 = [randInt(17, 1666) * 6, randInt(17, 1666) * 6];
+      const no6 = [randInt(34, 3333) * 3 * 2 + 2, (randInt(17, 1666) * 2 + 1) * 3];
+      if (new Set([...yes6, ...no6]).size < 4) return primesQ(level);
+      return {
+        prompt: 'סמנו את **כל** המספרים שמתחלקים ב־6 בלי שארית:',
+        answer: markAll(yes6.map((x) => `[[${fmt(x, false)}]]`), no6.map((x) => `[[${fmt(x, false)}]]`)),
+        hint: 'מתחלק ב־6 = זוגי וגם מתחלק ב־3 (סכום הספרות מתחלק ב־3).',
+        solution: [...yes6, ...no6].map((x) => `[[${fmt(x, false)}]]: ${x % 2 === 0 ? 'זוגי' : 'לא זוגי'}, סכום הספרות ${digitSum(x)} ${digitSum(x) % 3 === 0 ? 'מתחלק' : 'לא מתחלק'} ב־3 ← ${x % 6 === 0 ? 'מתחלק' : 'לא מתחלק'} ב־6.`),
+      };
+    }
     const n = randInt(100, 9999);
-    const yes = n % k === 0;
     const s = digitSum(n);
     return {
-      prompt: `האם [[${fmt(n, false)}]] מתחלק ב־${k} בלי שארית?`,
-      answer: { kind: 'choice', options: ['כן', 'לא'], correct: yes ? 0 : 1 },
+      prompt: `מה השארית כשמחלקים את [[${fmt(n, false)}]] ב־${k}? (0 = מתחלק בלי שארית)`,
+      answer: { kind: 'number', value: n % k },
       hint: k === 6 ? 'מתחלק ב־6 = זוגי וגם מתחלק ב־3 (סכום הספרות מתחלק ב־3).' : `בודקים אם סכום הספרות מתחלק ב־${k}.`,
       solution: [
         `סכום הספרות: [[${String(n).split('').join(' + ')} = ${s}]]`,
-        k === 6 ? `${n % 2 === 0 ? 'זוגי' : 'לא זוגי'}, וסכום הספרות ${s % 3 === 0 ? 'מתחלק' : 'לא מתחלק'} ב־3 ← ${yes ? 'מתחלק' : 'לא מתחלק'} ב־6.` : `${s} ${s % k === 0 ? 'מתחלק' : 'לא מתחלק'} ב־${k} ← ${yes ? 'כן' : 'לא'}.`,
+        `השארית של ${s} בחילוק ב־${k} היא ${s % k}, וזו גם השארית של [[${fmt(n, false)}]].`,
       ],
     };
   }
@@ -480,13 +492,13 @@ function primesQ(level: Level): Question {
     };
   }
   const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
-  const p = pick(primes);
-  const comps = [4, 6, 8, 9, 10, 12, 14, 15, 21, 25, 27, 33, 39, 49, 51];
+  const ps = [...primes].sort(() => Math.random() - 0.5).slice(0, 2);
+  const comps = [4, 6, 8, 9, 10, 12, 14, 15, 21, 25, 27, 33, 39, 49, 51].sort(() => Math.random() - 0.5).slice(0, 3);
   return {
-    prompt: 'איזה מהמספרים הוא **ראשוני**?',
-    answer: choice(`[[${p}]]`, comps.sort(() => Math.random() - 0.5).slice(0, 3).map((c) => `[[${c}]]`)),
+    prompt: 'סמנו את **כל** המספרים הראשוניים:',
+    answer: markAll(ps.map((p) => `[[${p}]]`), comps.map((c) => `[[${c}]]`)),
     hint: 'בדקו לכל מספר אם יש לו מחלק חוץ מ־1 ומעצמו.',
-    solution: [`[[${p}]] מתחלק רק ב־1 ובעצמו.`],
+    solution: [`[[${ps.join(', ')}]] מתחלקים רק ב־1 ובעצמם.`, ...comps.map((c) => `[[${c}]] מתחלק ב־${[2, 3, 5, 7].find((k) => c % k === 0)} ← פריק.`)],
   };
 }
 

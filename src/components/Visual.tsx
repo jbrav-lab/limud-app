@@ -110,42 +110,83 @@ export function Visual({ v }: { v: V }) {
     }
     case 'barChart': {
       // Right-to-left chart: y axis on the right, first category on the right (Hebrew reading order).
-      const W = 320, H = 200, axis = W - 34, bottom = 170, top = 28;
-      const max = Math.max(...v.values);
-      const scaleMax = Math.ceil(max / 2) * 2 + 2;
+      // With series2 it is a double bar chart: in each slot the first group stands on the right.
+      const two = !!v.series2;
+      const W = 320, H = 200, axis = W - 34, bottom = 170, top = v.legend ? 48 : 28;
+      const max = Math.max(...v.values, ...(v.series2 ?? []));
+      const step = max <= 14 ? 2 : max <= 35 ? 5 : 10;
+      const scaleMax = Math.ceil(max / step) * step + step;
       const bw = (axis - 10) / v.values.length;
       const xOf = (i: number) => axis - (i + 1) * bw; // left edge of slot i
       const yOf = (val: number) => bottom - (val / scaleMax) * (bottom - top);
+      const bars = (vals: number[], fill: string, x0: number, w: number, key: string) =>
+        vals.map((val, i) => (
+          <g key={key + i}>
+            <rect x={xOf(i) + bw * x0} y={yOf(val)} width={bw * w} height={bottom - yOf(val)} rx={3} fill={fill} />
+            {v.showValues && (
+              <Label x={xOf(i) + bw * (x0 + w / 2)} y={yOf(val) - 9} size={two ? 10 : 12}>
+                {String(val)}
+              </Label>
+            )}
+          </g>
+        ));
       return (
-        <Svg w={W} h={H} label="דיאגרמת עמודות">
+        <Svg w={W} h={H} label={two ? 'דיאגרמת עמודות כפולה' : 'דיאגרמת עמודות'}>
           {v.title && (
             <text x={W / 2} y={14} fontSize={14} textAnchor="middle" fill="var(--ink)" fontWeight={700}>
               {v.title}
             </text>
           )}
-          {Array.from({ length: scaleMax / 2 + 1 }, (_, i) => (
+          {v.legend &&
+            v.legend.map((name, k) => (
+              <g key={'lg' + k}>
+                <rect x={axis - 12 - k * 130} y={27} width={12} height={12} rx={2} fill={k ? 'var(--secondary)' : SHADE} />
+                {/* in right-to-left text, "start" is the right edge: the name runs leftwards from its swatch */}
+                <text x={axis - 18 - k * 130} y={34} fontSize={12} textAnchor="start" dominantBaseline="middle" fill="var(--ink)" direction="rtl">
+                  {name}
+                </text>
+              </g>
+            ))}
+          {Array.from({ length: scaleMax / step + 1 }, (_, i) => (
             <g key={`y${i}`}>
-              <line x1={8} x2={axis} y1={yOf(i * 2)} y2={yOf(i * 2)} stroke="var(--line)" />
-              <Label x={axis + 14} y={yOf(i * 2)} size={11}>
-                {String(i * 2)}
+              <line x1={8} x2={axis} y1={yOf(i * step)} y2={yOf(i * step)} stroke="var(--line)" />
+              <Label x={axis + 14} y={yOf(i * step)} size={11}>
+                {String(i * step)}
               </Label>
             </g>
           ))}
-          {v.values.map((val, i) => (
-            <g key={i}>
-              <rect x={xOf(i) + bw * 0.18} y={yOf(val)} width={bw * 0.64} height={bottom - yOf(val)} rx={4} fill={SHADE} />
-              {v.showValues && (
-                <Label x={xOf(i) + bw / 2} y={yOf(val) - 9} size={12}>
-                  {String(val)}
-                </Label>
-              )}
-              <text x={xOf(i) + bw / 2} y={bottom + 16} fontSize={13} textAnchor="middle" fill="var(--ink)">
-                {v.labels[i]}
-              </text>
-            </g>
+          {two ? [...bars(v.values, SHADE, 0.5, 0.36, 'a'), ...bars(v.series2!, 'var(--secondary)', 0.14, 0.36, 'b')] : bars(v.values, SHADE, 0.18, 0.64, 'a')}
+          {v.labels.map((label, i) => (
+            <text key={'l' + i} x={xOf(i) + bw / 2} y={bottom + 16} fontSize={13} textAnchor="middle" fill="var(--ink)">
+              {label}
+            </text>
           ))}
           <line x1={8} x2={axis} y1={bottom} y2={bottom} stroke={STROKE} strokeWidth={2} />
           <line x1={axis} x2={axis} y1={top - 6} y2={bottom} stroke={STROKE} strokeWidth={2} />
+        </Svg>
+      );
+    }
+    case 'table': {
+      // Right-to-left table: the first column on the right.
+      const cols = v.head.length, rowH = 30, W = 320, colW = (W - 20) / cols;
+      const H = rowH * (v.rows.length + 1) + 4;
+      const xOf = (c: number) => W - 10 - (c + 1) * colW;
+      return (
+        <Svg w={W} h={H} label="טבלה">
+          <rect x={10} y={2} width={W - 20} height={rowH} fill={FILL} />
+          {[v.head, ...v.rows].map((row, r) =>
+            row.map((cell, c) => (
+              <Label key={r + '-' + c} x={xOf(c) + colW / 2} y={2 + r * rowH + rowH / 2} size={r ? 14 : 13}>
+                {String(cell)}
+              </Label>
+            )),
+          )}
+          {Array.from({ length: v.rows.length + 2 }, (_, r) => (
+            <line key={'h' + r} x1={10} x2={W - 10} y1={2 + r * rowH} y2={2 + r * rowH} stroke={r === 0 || r === v.rows.length + 1 ? STROKE : 'var(--line)'} strokeWidth={r === 0 || r === v.rows.length + 1 ? 2 : 1} />
+          ))}
+          {Array.from({ length: cols + 1 }, (_, c) => (
+            <line key={'v' + c} x1={W - 10 - c * colW} x2={W - 10 - c * colW} y1={2} y2={2 + (v.rows.length + 1) * rowH} stroke={c === 0 || c === cols ? STROKE : 'var(--line)'} strokeWidth={c === 0 || c === cols ? 2 : 1} />
+          ))}
         </Svg>
       );
     }

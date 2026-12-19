@@ -13,7 +13,9 @@ export type Visual =
   | { type: 'numberLine'; min: number; max: number; ticksPerUnit: number; markAt?: number; labels?: boolean }
   | { type: 'decimalGrid'; shaded: number }
   | { type: 'angle'; degrees: number; showArc?: boolean }
-  | { type: 'barChart'; labels: string[]; values: number[]; title?: string; showValues?: boolean }
+  // series2 + legend: a double bar chart (two groups side by side, legend names [values, series2])
+  | { type: 'barChart'; labels: string[]; values: number[]; title?: string; showValues?: boolean; series2?: number[]; legend?: [string, string] }
+  | { type: 'table'; head: string[]; rows: (string | number)[][] }
   | { type: 'quad'; kind: QuadKind }
   | {
       type: 'triangleHeight';
@@ -52,9 +54,9 @@ export interface Question {
   solution: RichText[];
   /** A story/word problem: fractions in its prompt must appear in words AND as numbers (frBoth). */
   wordProblem?: boolean;
-  /** The sub-topic it comes from (bank topics with `subtopics`), for results by part. */
+  /** The sub-topic (part) it comes from, in topics with `subtopics` (bank or generated), for results by part. */
   sub?: string;
-  /** The level of the bank item it came from (practice may borrow from a nearby level once one is used up). */
+  /** The level it was made at: a bank item's level, or a part's nearest level when the asked one has nothing (it counts at this level). */
   level?: Level;
 }
 
@@ -71,7 +73,7 @@ export interface Topic {
   emoji: string;
   lesson: LessonBlock[];
   /**
-   * `subs`: only questions from these sub-topics (bank topics with `subtopics`); omitted = all.
+   * `subs`: only questions from these sub-topics (topics with `subtopics`); omitted = all.
    * `use`: 'practice' (default) never asks a bank's test-only items; 'test' asks them first.
    */
   generate: (level: Level, subs?: readonly string[], use?: QuestionUse) => Question;
@@ -79,7 +81,8 @@ export interface Topic {
   bank?: readonly { l: Level; s?: string }[];
   /**
    * Parts of the topic: a parent can pick them on their own when building a test, and results and
-   * reports are given per part. Every bank item names one (`s`). `lesson`: a short lesson on just
+   * reports are given per part. Every bank item names one (`s`); generated topics declare them with
+   * `partsTopic` (src/engine/parts.ts). `lesson`: a short lesson on just
    * that part (if one part has one, all must).
    */
   subtopics?: readonly Subtopic[];
